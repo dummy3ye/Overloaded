@@ -109,6 +109,7 @@ class Application {
     float screenTime_ = 0.0f;
     float repeatTimer_ = 0.0f;
     int repeatDirection_ = 0;
+    bool repeatFired_ = false;
     float customizeMessageTimer_ = 0.0f;
     std::string customizeMessage_;
     // Space confirms menus and dives in game; ignore a still held Space until

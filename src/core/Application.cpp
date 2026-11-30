@@ -136,6 +136,7 @@ void Application::setScreen(Screen screen) {
     hits_.clear();
     repeatDirection_ = 0;
     repeatTimer_ = 0.0f;
+    repeatFired_ = false;
     // Menus need a pointer; the flight needs a captured, raw mouse.
     window_.setCursorCaptured(screen == Screen::Playing);
 }
@@ -149,6 +150,7 @@ void Application::startRun() {
     suppressDive_ = window_.input().isDown(platform::Key::Space);
     repeatDirection_ = 0;
     repeatTimer_ = 0.0f;
+    repeatFired_ = false;
     setScreen(Screen::Playing);
 }
 
@@ -360,13 +362,17 @@ void Application::updateCustomize(float dt) {
     if (direction == 0) {
         repeatDirection_ = 0;
         repeatTimer_ = 0.0f;
+        repeatFired_ = false;
     } else if (direction != repeatDirection_) {
         repeatDirection_ = direction;
         repeatTimer_ = 0.0f;
+        repeatFired_ = false;
     } else {
         repeatTimer_ += dt;
-        if (repeatTimer_ >= repeatInitialDelay) {
-            repeatTimer_ -= repeatInterval;
+        const float threshold = repeatFired_ ? repeatInterval : repeatInitialDelay;
+        if (repeatTimer_ >= threshold) {
+            repeatTimer_ = 0.0f;
+            repeatFired_ = true;
             left = left || direction < 0;
             right = right || direction > 0;
         }
@@ -508,13 +514,17 @@ void Application::updateSettings(float dt) {
     if (direction == 0) {
         repeatDirection_ = 0;
         repeatTimer_ = 0.0f;
+        repeatFired_ = false;
     } else if (direction != repeatDirection_) {
         repeatDirection_ = direction;
         repeatTimer_ = 0.0f;
+        repeatFired_ = false;
     } else {
         repeatTimer_ += dt;
-        if (repeatTimer_ >= repeatInitialDelay) {
-            repeatTimer_ -= repeatInterval;
+        const float threshold = repeatFired_ ? repeatInterval : repeatInitialDelay;
+        if (repeatTimer_ >= threshold) {
+            repeatTimer_ = 0.0f;
+            repeatFired_ = true;
             left = left || direction < 0;
             right = right || direction > 0;
         }
@@ -802,11 +812,104 @@ void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale
     const float titleSize = 78.0f * scale;
     const float titleY = h * 0.20f;
 
-    ui.rects.push_back({x, titleY - 26.0f * scale, 56.0f * scale, 4.0f * scale,
-                        glm::vec4(glm::vec3(uiAccent), 0.90f)});
-    ui.texts.push_back(makeText("OVERLOADED", x, titleY, titleSize, uiWhite,
-                                renderer::TextAlign::Left, true, 0.50f, 1.5f * scale));
+    // 1. Cyberpunk Glitch & Animation for Title "OVERLOADED"
+    // Multiple glitch windows with varying intensity for organic feel.
+    const float cycle1 = std::fmod(time_, 3.8f);
+    const float cycle2 = std::fmod(time_ + 1.7f, 5.3f);
+    const float cycle3 = std::fmod(time_ + 0.4f, 2.1f);
+    const int glitchLevel =
+        (cycle1 < 0.22f ? 2 : 0) + (cycle2 < 0.14f ? 1 : 0) + (cycle3 < 0.08f ? 3 : 0);
+    const bool isGlitching = glitchLevel > 0;
+    const float intensity = std::min(static_cast<float>(glitchLevel) / 3.0f, 1.0f);
 
+    std::string titleStr = "OVERLOADED";
+    float titleJitterX = 0.0f;
+    float titleJitterY = 0.0f;
+
+    if (isGlitching) {
+        // Jitter scales with intensity
+        titleJitterX = std::sin(time_ * 80.0f) * (2.0f + 5.0f * intensity) * scale;
+        titleJitterY = std::cos(time_ * 60.0f) * (1.0f + 3.0f * intensity) * scale;
+
+        // Per-character corruption from a cyber charset
+        const char glyphs[] = "0137_#@$%!<>/\\|";
+        const int glyphCount = sizeof(glyphs) - 1;
+        const int seed = static_cast<int>(time_ * 45.0f);
+        // Corrupt 1-4 characters depending on intensity
+        const int corruptions = 1 + static_cast<int>(intensity * 3.0f);
+        for (int c = 0; c < corruptions; ++c) {
+            const int charIdx =
+                ((seed * 7 + c * 13 + static_cast<int>(time_ * (17 + c * 3))) % 10 + 10) % 10;
+            const int glyphIdx =
+                ((seed * 11 + c * 31 + static_cast<int>(time_ * (23 + c * 7))) % glyphCount +
+                 glyphCount) %
+                glyphCount;
+            titleStr[charIdx] = glyphs[glyphIdx];
+        }
+
+        // Chromatic split — wider split at higher intensity
+        const float splitX = (3.0f + 4.0f * intensity) * scale;
+        const float splitY = (0.5f + 1.5f * intensity) * scale;
+        ui.texts.push_back(makeText(titleStr, x + titleJitterX - splitX,
+                                    titleY + titleJitterY + splitY, titleSize,
+                                    glm::vec4(1.0f, 0.08f, 0.40f, 0.55f + 0.25f * intensity),
+                                    renderer::TextAlign::Left, true, 0.8f, 1.5f * scale));
+        ui.texts.push_back(makeText(titleStr, x + titleJitterX + splitX,
+                                    titleY + titleJitterY - splitY, titleSize,
+                                    glm::vec4(0.0f, 0.88f, 1.00f, 0.55f + 0.25f * intensity),
+                                    renderer::TextAlign::Left, true, 0.8f, 1.5f * scale));
+
+        // Horizontal glitch slices — number and thickness scale with intensity
+        const int sliceCount = 2 + static_cast<int>(intensity * 3.0f);
+        for (int s = 0; s < sliceCount; ++s) {
+            const float phase = time_ * (35.0f + static_cast<float>(s) * 12.0f);
+            const float frac =
+                std::fmod(std::abs(std::sin(phase + static_cast<float>(s) * 2.3f)), 1.0f);
+            const float sliceY = titleY + frac * titleSize;
+            const float sliceW = (200.0f + 280.0f * std::abs(std::cos(phase * 0.7f))) * scale;
+            const float sliceH = (1.2f + 2.0f * intensity) * scale;
+            const float offsetX =
+                std::sin(phase * 1.3f) * 30.0f * scale * intensity + x - 10.0f * scale;
+            const bool cyan = (s % 2 == 0);
+            ui.rects.push_back({offsetX, sliceY, sliceW, sliceH,
+                                cyan ? glm::vec4(0.0f, 0.92f, 1.0f, 0.45f + 0.25f * intensity)
+                                     : glm::vec4(1.0f, 0.12f, 0.50f, 0.35f + 0.25f * intensity)});
+        }
+
+        // Block displacement — a shifted duplicate of part of the title
+        if (intensity > 0.5f) {
+            const float blockShift = std::sin(time_ * 50.0f) * 12.0f * scale;
+            ui.texts.push_back(makeText(titleStr.substr(0, 5), x + titleJitterX + blockShift,
+                                        titleY + titleJitterY + 2.0f * scale, titleSize,
+                                        glm::vec4(0.95f, 0.95f, 1.0f, 0.35f),
+                                        renderer::TextAlign::Left, true, 0.4f, 1.5f * scale));
+        }
+    } else {
+        // Ambient chromatic drift with slow breathing amplitude
+        const float breathe = 0.6f + 0.4f * std::sin(time_ * 1.1f);
+        const float drift = std::sin(time_ * 2.2f) * 1.8f * breathe * scale;
+        const float driftY = std::cos(time_ * 1.7f) * 0.6f * scale;
+        ui.texts.push_back(makeText(titleStr, x - drift, titleY + driftY, titleSize,
+                                    glm::vec4(1.0f, 0.12f, 0.45f, 0.18f + 0.12f * breathe),
+                                    renderer::TextAlign::Left, true, 0.25f, 1.5f * scale));
+        ui.texts.push_back(makeText(titleStr, x + drift, titleY - driftY, titleSize,
+                                    glm::vec4(0.0f, 0.85f, 1.00f, 0.18f + 0.12f * breathe),
+                                    renderer::TextAlign::Left, true, 0.25f, 1.5f * scale));
+
+        // Faint ambient scanline that drifts down through the title
+        const float scanY = titleY + std::fmod(time_ * 18.0f, titleSize * 1.3f);
+        if (scanY < titleY + titleSize) {
+            ui.rects.push_back({x - 5.0f * scale, scanY, 460.0f * scale, 1.0f * scale,
+                                glm::vec4(0.0f, 0.90f, 1.0f, 0.08f + 0.06f * breathe)});
+        }
+    }
+
+    // Main title text with pulsing glow
+    const float titleGlow = 0.45f + 0.30f * std::sin(time_ * 3.0f);
+    ui.texts.push_back(makeText(titleStr, x + titleJitterX, titleY + titleJitterY, titleSize,
+                                uiWhite, renderer::TextAlign::Left, true, titleGlow, 1.5f * scale));
+
+    // 2. Animated Selection Menu Items
     const std::string items[3] = {"PLAY", "SETTINGS", "QUIT"};
     const float itemSize = 30.0f * scale;
     const float firstY = h * 0.43f;
@@ -816,17 +919,63 @@ void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale
         const float y = firstY + static_cast<float>(i) * rowHeight;
 
         if (active) {
-            ui.rects.push_back({x - 20.0f * scale, y + itemSize * 0.14f, 3.5f * scale,
-                                itemSize * 0.72f, glm::vec4(glm::vec3(uiAccent), 0.95f)});
+            const float pulse = 0.5f + 0.5f * std::sin(time_ * 6.0f);
+            const float barH = itemSize * (0.65f + 0.20f * pulse);
+            const float barY = y + (itemSize - barH) * 0.5f;
+
+            // Primary accent bar
+            ui.rects.push_back({x - 22.0f * scale, barY, 4.0f * scale, barH,
+                                glm::vec4(glm::vec3(uiAccent), 0.95f)});
+            // Secondary pink glow bar
+            ui.rects.push_back({x - 25.0f * scale, barY - 1.0f * scale, 1.5f * scale,
+                                barH + 2.0f * scale, glm::vec4(glm::vec3(uiPink), 0.60f * pulse)});
+
+            // Background highlight band behind active item
+            const float bandAlpha = 0.04f + 0.03f * pulse;
+            ui.rects.push_back({x - 28.0f * scale, y - 8.0f * scale, 360.0f * scale,
+                                itemSize + 16.0f * scale,
+                                glm::vec4(glm::vec3(uiAccent), bandAlpha)});
+
+            std::string label = items[i];
+            float itemJitter = 0.0f;
+            if (isGlitching) {
+                itemJitter = std::sin(time_ * 90.0f + static_cast<float>(i) * 2.0f) * 3.0f *
+                             intensity * scale;
+                // Chromatic split on selected item text
+                ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter - 2.5f * scale, y,
+                                            itemSize, glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
+                                            renderer::TextAlign::Left, true, 0.5f));
+                ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter + 2.5f * scale, y,
+                                            itemSize, glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
+                                            renderer::TextAlign::Left, true, 0.5f));
+            }
+
+            // Blinking cursor
+            const bool cursorBlink = std::fmod(time_ * 2.8f, 1.0f) < 0.65f;
+            if (cursorBlink) {
+                label += " _";
+            }
+
+            const float activeGlow = 0.55f + 0.30f * pulse;
+            ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter, y, itemSize,
+                                        uiAccent, renderer::TextAlign::Left, true, activeGlow,
+                                        0.5f * scale));
+        } else {
+            // Inactive items get a subtle chromatic micro-drift
+            const float microDrift =
+                std::sin(time_ * 1.5f + static_cast<float>(i) * 1.1f) * 0.5f * scale;
+            ui.texts.push_back(makeText(items[i], x + microDrift, y, itemSize,
+                                        glm::vec4(0.0f, 0.80f, 1.00f, 0.06f),
+                                        renderer::TextAlign::Left, false, 0.0f));
+            ui.texts.push_back(
+                makeText(items[i], x, y, itemSize, uiDim, renderer::TextAlign::Left, false, 0.0f));
         }
-        ui.texts.push_back(makeText(items[i], x, y, itemSize, active ? uiAccent : uiDim,
-                                    renderer::TextAlign::Left, active, active ? 0.45f : 0.0f));
+
         hits_.push_back({x - 28.0f * scale, y - 14.0f * scale, 360.0f * scale, itemSize * 1.5f, i});
     }
 
+    // 3. Stats section (without the unnecessary top blue bar)
     const float statsY = h * 0.88f;
-    ui.rects.push_back(
-        {x, statsY, 26.0f * scale, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.75f)});
     ui.texts.push_back(makeText("BEST DEPTH", x, statsY + 12.0f * scale, 11.0f * scale, uiDim,
                                 renderer::TextAlign::Left, false, 0.0f, 2.4f * scale));
     ui.texts.push_back(makeText(std::to_string(static_cast<int>(session_->bestDepth())) + " M", x,
