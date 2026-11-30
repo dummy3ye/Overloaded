@@ -21,4 +21,4 @@ inline float obstacleSpacing(float difficulty) {
     return utils::lerp(config::spacingEasy, config::spacingHard, difficulty);
 }
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

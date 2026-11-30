@@ -4,9 +4,10 @@ add_executable(overloadedTests
     unit/CollisionTests.cpp
     unit/ObstacleFieldTests.cpp
     unit/GameSessionTests.cpp
+    unit/RotorCatalogTests.cpp
+    unit/RotorTransformTests.cpp
     unit/SettingsTests.cpp
-    # Settings is a core level type but depends only on utils, so compile it
-    # into the tests instead of linking the GL heavy engine library.
+    # Compile Settings without linking the GL-heavy engine library.
     ${PROJECT_SOURCE_DIR}/src/core/Settings.cpp)
 target_include_directories(overloadedTests PRIVATE support
     ${PROJECT_SOURCE_DIR}/src)

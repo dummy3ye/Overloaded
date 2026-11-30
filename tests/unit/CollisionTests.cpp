@@ -47,6 +47,56 @@ OV_TEST(hubBlocksTheCenter) {
     OV_CHECK(!layerIntersects(layer, {2.0f, 2.0f}, 0.3f));
 }
 
+OV_TEST(gateWithoutHubLeavesItsWindowOpen) {
+    RotorLayer layer;
+    layer.hubRadius = 0.0f;
+
+    RotorArm left;
+    left.innerRadius = -4.0f;
+    left.outerRadius = -1.0f;
+    left.halfWidth = 4.0f;
+    layer.arms.push_back(left);
+
+    RotorArm right = left;
+    right.innerRadius = 1.0f;
+    right.outerRadius = 4.0f;
+    layer.arms.push_back(right);
+
+    RotorArm top;
+    top.innerRadius = -1.0f;
+    top.outerRadius = 1.0f;
+    top.halfWidth = 1.0f;
+    top.offset = {0.0f, 2.5f};
+    layer.arms.push_back(top);
+
+    RotorArm bottom = top;
+    bottom.offset.y = -2.5f;
+    layer.arms.push_back(bottom);
+
+    OV_CHECK(!layerIntersects(layer, {0.0f, 0.0f}, 0.3f));
+    OV_CHECK(layerIntersects(layer, {-2.0f, 0.0f}, 0.3f));
+    OV_CHECK(layerIntersects(layer, {0.0f, 2.5f}, 0.3f));
+}
+
+OV_TEST(offsetArmCollisionUsesLayerRotationBeforeArmOrientation) {
+    RotorLayer layer;
+    layer.angle = 0.4f;
+    layer.hubRadius = 0.0f;
+
+    RotorArm arm;
+    arm.angleOffset = 1.57079632679f;
+    arm.offset = {2.0f, -1.0f};
+    arm.outerRadius = 6.0f;
+    arm.halfWidth = 0.4f;
+    layer.arms.push_back(arm);
+
+    const glm::vec2 offset = rotate2D(arm.offset, layer.angle);
+    const glm::vec2 radial = rotate2D({3.0f, 0.0f}, layer.angle + arm.angleOffset);
+    const glm::vec2 center = offset + radial;
+    OV_CHECK(layerIntersects(layer, center, 0.2f));
+    OV_CHECK(!layerIntersects(layer, radial, 0.2f));
+}
+
 OV_TEST(obstacleIgnoresPlayersOutsideItsSlab) {
     Obstacle obstacle;
     obstacle.y = -50.0f;

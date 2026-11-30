@@ -9,32 +9,58 @@ namespace overloaded::game {
 
 // One run of the game. Pure logic: no window, no rendering, no audio.
 class GameSession {
-public:
+  public:
     enum class State { Playing, Dead };
 
     explicit GameSession(std::uint32_t seed);
 
     void restart();
-    void update(float dt, const PlayerInput& input, bool restartRequested);
+    void update(float dt, const PlayerInput &input, bool restartRequested);
 
-    State state() const { return state_; }
-    const Player& player() const { return player_; }
-    const ObstacleField& field() const { return field_; }
+    State state() const {
+        return state_;
+    }
+    const Player &player() const {
+        return player_;
+    }
+    const ObstacleField &field() const {
+        return field_;
+    }
+    ObstacleField &field() {
+        return field_;
+    }
 
-    float depth() const { return -player_.position().y; }
-    float bestDepth() const { return bestDepth_; }
-    void setBestDepth(float value) { bestDepth_ = value; }
-    bool isNewBest() const { return newBest_; }
+    // Applies the family mix before a run starts.
+    void setRotorPreferences(const RotorPreferences &preferences) {
+        field_.setPreferences(preferences);
+    }
+
+    float depth() const {
+        return -player_.position().y;
+    }
+    float bestDepth() const {
+        return bestDepth_;
+    }
+    void setBestDepth(float value) {
+        bestDepth_ = value;
+    }
+    bool isNewBest() const {
+        return newBest_;
+    }
 
     float difficulty() const;
     float speed01() const;
-    float flash() const { return flash_; }
-    float timeSinceDeath() const { return deathTimer_; }
+    float flash() const {
+        return flash_;
+    }
+    float timeSinceDeath() const {
+        return deathTimer_;
+    }
 
     // Returns true exactly once after the player dies.
     bool consumeDeathEvent();
 
-private:
+  private:
     void die();
 
     std::uint32_t seed_;
@@ -49,4 +75,4 @@ private:
     float flash_ = 0.0f;
 };
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

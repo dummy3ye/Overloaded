@@ -6,8 +6,8 @@
 
 namespace overloaded::renderer {
 
-void Camera::update(const glm::vec3& position, float yaw, float tilt, float roll,
-                    float fovDegrees, float aspect) {
+void Camera::update(const glm::vec3 &position, float yaw, float tilt, float roll, float fovDegrees,
+                    float aspect) {
     position_ = position;
 
     const glm::vec3 forward(std::sin(yaw), 0.0f, -std::cos(yaw));
@@ -22,4 +22,4 @@ void Camera::update(const glm::vec3& position, float yaw, float tilt, float roll
     projection_ = glm::perspective(glm::radians(fovDegrees), aspect, 0.1f, 400.0f);
 }
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

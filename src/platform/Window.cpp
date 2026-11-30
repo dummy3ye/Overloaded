@@ -13,17 +13,17 @@ namespace {
 
 int glfwUsers = 0;
 
-void errorCallback(int code, const char* description) {
+void errorCallback(int code, const char *description) {
     OV_LOG_ERROR("GLFW error %d: %s", code, description);
 }
 
-void* loadGlSymbol(const char* name) {
-    return reinterpret_cast<void*>(glfwGetProcAddress(name));
+void *loadGlSymbol(const char *name) {
+    return reinterpret_cast<void *>(glfwGetProcAddress(name));
 }
 
-}  // namespace
+} // namespace
 
-Window::Window(const Config& config) {
+Window::Window(const Config &config) {
     if (glfwUsers == 0) {
         glfwSetErrorCallback(errorCallback);
         if (!glfwInit()) throw std::runtime_error("Failed to initialize GLFW");
@@ -65,18 +65,30 @@ Window::~Window() {
     if (--glfwUsers == 0) glfwTerminate();
 }
 
-bool Window::shouldClose() const { return glfwWindowShouldClose(handle_) != 0; }
-void Window::requestClose() { glfwSetWindowShouldClose(handle_, GLFW_TRUE); }
-void Window::pollEvents() { glfwPollEvents(); }
-void Window::swapBuffers() { glfwSwapBuffers(handle_); }
-void Window::setTitle(const std::string& title) { glfwSetWindowTitle(handle_, title.c_str()); }
-double Window::timeSeconds() const { return glfwGetTime(); }
+bool Window::shouldClose() const {
+    return glfwWindowShouldClose(handle_) != 0;
+}
+void Window::requestClose() {
+    glfwSetWindowShouldClose(handle_, GLFW_TRUE);
+}
+void Window::pollEvents() {
+    glfwPollEvents();
+}
+void Window::swapBuffers() {
+    glfwSwapBuffers(handle_);
+}
+void Window::setTitle(const std::string &title) {
+    glfwSetWindowTitle(handle_, title.c_str());
+}
+double Window::timeSeconds() const {
+    return glfwGetTime();
+}
 
-void Window::framebufferSize(int& width, int& height) const {
+void Window::framebufferSize(int &width, int &height) const {
     glfwGetFramebufferSize(handle_, &width, &height);
 }
 
-void Window::windowSize(int& width, int& height) const {
+void Window::windowSize(int &width, int &height) const {
     glfwGetWindowSize(handle_, &width, &height);
 }
 
@@ -102,8 +114,8 @@ void Window::setFullscreen(bool enabled) {
     if (enabled) {
         glfwGetWindowPos(handle_, &windowedX_, &windowedY_);
         glfwGetWindowSize(handle_, &windowedW_, &windowedH_);
-        GLFWmonitor* monitor = glfwGetPrimaryMonitor();
-        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+        const GLFWvidmode *mode = glfwGetVideoMode(monitor);
         glfwSetWindowMonitor(handle_, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
     } else {
         glfwSetWindowMonitor(handle_, nullptr, windowedX_, windowedY_, windowedW_, windowedH_, 0);
@@ -112,24 +124,24 @@ void Window::setFullscreen(bool enabled) {
     input_.resetMouseTracking();
 }
 
-void Window::keyCallback(GLFWwindow* window, int key, int, int action, int) {
-    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+void Window::keyCallback(GLFWwindow *window, int key, int, int action, int) {
+    auto *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
     self->input_.onKey(key, action);
 }
 
-void Window::cursorCallback(GLFWwindow* window, double x, double y) {
-    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+void Window::cursorCallback(GLFWwindow *window, double x, double y) {
+    auto *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
     self->input_.onMouseMove(x, y);
 }
 
-void Window::mouseButtonCallback(GLFWwindow* window, int button, int action, int) {
-    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+void Window::mouseButtonCallback(GLFWwindow *window, int button, int action, int) {
+    auto *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
     self->input_.onMouseButton(button, action);
 }
 
-void Window::framebufferCallback(GLFWwindow* window, int width, int height) {
-    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+void Window::framebufferCallback(GLFWwindow *window, int width, int height) {
+    auto *self = static_cast<Window *>(glfwGetWindowUserPointer(window));
     if (self->resizeCallback_) self->resizeCallback_(width, height);
 }
 
-}  // namespace overloaded::platform
+} // namespace overloaded::platform

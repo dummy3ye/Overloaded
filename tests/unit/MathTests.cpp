@@ -28,5 +28,6 @@ OV_TEST(difficultyIsMonotonic) {
 
 OV_TEST(randomIsDeterministicPerSeed) {
     utils::Random a(42), b(42);
-    for (int i = 0; i < 20; ++i) OV_CHECK(a.rangeInt(0, 1000) == b.rangeInt(0, 1000));
+    for (int i = 0; i < 20; ++i)
+        OV_CHECK(a.rangeInt(0, 1000) == b.rangeInt(0, 1000));
 }

@@ -17,19 +17,19 @@ struct Vertex {
 
 // Indexed triangle mesh with the layout: location 0 position, 1 normal, 2 uv.
 class Mesh {
-public:
+  public:
     Mesh() = default;
-    Mesh(const std::vector<Vertex>& vertices, const std::vector<std::uint32_t>& indices);
+    Mesh(const std::vector<Vertex> &vertices, const std::vector<std::uint32_t> &indices);
     ~Mesh();
 
-    Mesh(const Mesh&) = delete;
-    Mesh& operator=(const Mesh&) = delete;
-    Mesh(Mesh&& other) noexcept;
-    Mesh& operator=(Mesh&& other) noexcept;
+    Mesh(const Mesh &) = delete;
+    Mesh &operator=(const Mesh &) = delete;
+    Mesh(Mesh &&other) noexcept;
+    Mesh &operator=(Mesh &&other) noexcept;
 
     void draw() const;
 
-private:
+  private:
     void release();
 
     GLuint vao_ = 0;
@@ -38,4 +38,4 @@ private:
     GLsizei indexCount_ = 0;
 };
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

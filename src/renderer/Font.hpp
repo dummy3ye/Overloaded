@@ -33,7 +33,7 @@ struct FontGlyph {
 // text stays sharp at any size and can be given a neon halo for free. Metrics
 // are reported in reference pixels (the bake size); drawing scales them.
 class Font {
-public:
+  public:
     static constexpr int firstChar = 32;
     static constexpr int lastChar = 126;
     static constexpr int charCount = lastChar - firstChar + 1;
@@ -43,28 +43,32 @@ public:
     Font() = default;
     ~Font();
 
-    Font(const Font&) = delete;
-    Font& operator=(const Font&) = delete;
+    Font(const Font &) = delete;
+    Font &operator=(const Font &) = delete;
 
     // Healthier to fail loudly than to draw invisible text: returns false and
     // leaves the font unusable if the file cannot be read or baked.
-    bool load(const std::string& assetPath);
+    bool load(const std::string &assetPath);
 
-    bool valid() const { return texture_ != 0; }
-    GLuint texture() const { return texture_; }
+    bool valid() const {
+        return texture_ != 0;
+    }
+    GLuint texture() const {
+        return texture_;
+    }
 
-    const FontGlyph& glyph(char c) const;
-    float measure(const std::string& text, float pixelSize) const;
+    const FontGlyph &glyph(char c) const;
+    float measure(const std::string &text, float pixelSize) const;
     float ascent(float pixelSize) const;
     float descent(float pixelSize) const;
     float lineHeight(float pixelSize) const;
 
-private:
+  private:
     std::array<FontGlyph, charCount> glyphs_{};
     GLuint texture_ = 0;
-    float ascent_ = 0.0f;   // reference pixels
-    float descent_ = 0.0f;  // reference pixels, positive
-    float lineGap_ = 0.0f;  // reference pixels
+    float ascent_ = 0.0f;  // reference pixels
+    float descent_ = 0.0f; // reference pixels, positive
+    float lineGap_ = 0.0f; // reference pixels
 };
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

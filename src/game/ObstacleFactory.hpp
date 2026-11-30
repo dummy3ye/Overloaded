@@ -1,22 +1,31 @@
 #pragma once
 
 #include "game/Obstacle.hpp"
+#include "game/RotorCatalog.hpp"
 #include "utils/Random.hpp"
 
 namespace overloaded::game {
 
 enum class RotorKind {
-    Propeller,       // full span blades, slip through the gaps
-    ShortFan,        // short blades, hug the wall to get around
-    OffsetPair,      // two counter rotating fans left and right of center
-    DoubleCounter    // two full span propellers stacked, spinning opposite ways
+    Propeller,    // full span blades, slip through the gaps
+    ShortFan,     // short blades, hug the wall to get around
+    OffsetPair,   // two counter rotating fans left and right of center
+    DoubleCounter // two full span propellers stacked, spinning opposite ways
 };
 
 class ObstacleFactory {
-public:
-    static Obstacle create(utils::Random& rng, float y, float difficulty);
-    static Obstacle createOfKind(RotorKind kind, utils::Random& rng, float y, float difficulty);
-    static RotorKind pickKind(utils::Random& rng, float difficulty);
+  public:
+    // Spawns according to the player's enabled families.
+    static Obstacle create(utils::Random &rng, float y, float difficulty,
+                           const RotorPreferences &preferences);
+    static Obstacle create(utils::Random &rng, float y, float difficulty);
+
+    // Builds one specific family and variant, used for spawning and previews.
+    static Obstacle createFamily(RotorFamily family, utils::Random &rng, float y, float difficulty,
+                                 int variant);
+
+    static Obstacle createOfKind(RotorKind kind, utils::Random &rng, float y, float difficulty);
+    static RotorKind pickKind(utils::Random &rng, float difficulty);
 };
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

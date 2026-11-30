@@ -17,11 +17,21 @@ endif()
 option(OVERLOADED_ENABLE_AUDIO "Build the procedural audio engine (miniaudio)" ON)
 option(OVERLOADED_BUILD_TESTS "Build the unit tests" ON)
 option(OVERLOADED_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(OVERLOADED_ENABLE_CLANG_TIDY "Run clang-tidy while compiling project targets" OFF)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(Platform)
 include(Dependencies)
+
+if(OVERLOADED_ENABLE_CLANG_TIDY)
+    find_program(OVERLOADED_CLANG_TIDY_EXECUTABLE NAMES clang-tidy)
+    if(NOT OVERLOADED_CLANG_TIDY_EXECUTABLE)
+        message(FATAL_ERROR "OVERLOADED_ENABLE_CLANG_TIDY is ON, but clang-tidy was not found")
+    endif()
+    set(CMAKE_CXX_CLANG_TIDY
+        "${OVERLOADED_CLANG_TIDY_EXECUTABLE};--config-file=${CMAKE_CURRENT_SOURCE_DIR}/.clang-tidy")
+endif()
 
 add_subdirectory(src)
 

@@ -17,10 +17,10 @@ struct RenderScene {
     glm::mat4 projection{1.0f};
 
     float time = 0.0f;
-    float speed01 = 0.0f;  // 0..1, drives speed lines and aberration
-    float flash = 0.0f;    // 0..1 red flash on death
+    float speed01 = 0.0f; // 0..1, drives speed lines and aberration
+    float flash = 0.0f;   // 0..1 red flash on death
 
-    const std::deque<game::Obstacle>* obstacles = nullptr;
+    const std::deque<game::Obstacle> *obstacles = nullptr;
 
     int depthMeters = 0;
     int bestMeters = 0;
@@ -30,4 +30,4 @@ struct RenderScene {
     UiFrame ui;
 };
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

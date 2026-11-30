@@ -20,14 +20,14 @@ struct UiRect {
 struct UiText {
     std::string text;
     float x = 0.0f;
-    float y = 0.0f;  // top of the line box, not the baseline
+    float y = 0.0f; // top of the line box, not the baseline
     float size = 16.0f;
     glm::vec4 color{1.0f};
     TextAlign align = TextAlign::Left;
     bool bold = false;
-    float glow = 0.0f;       // 0..1 neon halo around the glyphs
-    float tracking = 0.0f;   // extra pixels between glyphs
-    bool underline = false;  // draws a bar exactly under the measured text
+    float glow = 0.0f;      // 0..1 neon halo around the glyphs
+    float tracking = 0.0f;  // extra pixels between glyphs
+    bool underline = false; // draws a bar exactly under the measured text
 };
 
 // A frame of 2D overlay commands in framebuffer pixels, origin top left.
@@ -38,4 +38,4 @@ struct UiFrame {
     std::vector<UiText> texts;
 };
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

@@ -8,6 +8,7 @@
 #include <string>
 
 #include "game/GameConfig.hpp"
+#include "game/ObstacleFactory.hpp"
 #include "utils/FileUtils.hpp"
 #include "utils/Logger.hpp"
 #include "utils/MathUtils.hpp"
@@ -19,8 +20,8 @@ namespace {
 constexpr float maxFrameTime = 0.05f;
 constexpr float baseFovDegrees = 80.0f;
 constexpr float extraFovDegrees = 26.0f;
-constexpr float baseMouseSensitivity = 0.0022f;  // radians per pixel at 1.0
-constexpr float deathInputDelay = 0.45f;         // ignore confirm right after dying
+constexpr float baseMouseSensitivity = 0.0022f; // radians per pixel at 1.0
+constexpr float deathInputDelay = 0.45f;        // ignore confirm right after dying
 
 const glm::vec4 uiWhite{0.93f, 0.97f, 1.00f, 1.0f};
 const glm::vec4 uiAccent{0.10f, 0.90f, 1.00f, 1.0f};
@@ -28,8 +29,12 @@ const glm::vec4 uiPink{1.00f, 0.24f, 0.55f, 1.0f};
 const glm::vec4 uiDim{0.62f, 0.70f, 0.78f, 1.0f};
 const glm::vec4 panelFill{0.010f, 0.020f, 0.032f, 0.74f};
 
-std::filesystem::path settingsPath() { return utils::userDataDirectory() / "settings.ini"; }
-std::filesystem::path bestScorePath() { return utils::userDataDirectory() / "bestScore.txt"; }
+std::filesystem::path settingsPath() {
+    return utils::userDataDirectory() / "settings.ini";
+}
+std::filesystem::path bestScorePath() {
+    return utils::userDataDirectory() / "bestScore.txt";
+}
 
 Settings loadSettings() {
     Settings settings;
@@ -37,7 +42,7 @@ Settings loadSettings() {
     return settings;
 }
 
-platform::Window::Config makeWindowConfig(const Settings& settings) {
+platform::Window::Config makeWindowConfig(const Settings &settings) {
     platform::Window::Config config;
     config.width = 1280;
     config.height = 720;
@@ -59,7 +64,7 @@ std::string sensitivityText(float value) {
     return buffer;
 }
 
-renderer::UiText makeText(std::string text, float x, float y, float size, const glm::vec4& color,
+renderer::UiText makeText(std::string text, float x, float y, float size, const glm::vec4 &color,
                           renderer::TextAlign align, bool bold = false, float glow = 0.0f,
                           float tracking = 0.0f, bool underline = false) {
     renderer::UiText item;
@@ -76,11 +81,10 @@ renderer::UiText makeText(std::string text, float x, float y, float size, const 
     return item;
 }
 
-}  // namespace
+} // namespace
 
 Application::Application()
-    : settings_(loadSettings()),
-      window_(makeWindowConfig(settings_)),
+    : settings_(loadSettings()), window_(makeWindowConfig(settings_)),
       backdrop_(std::random_device{}()) {
     int width = 0;
     int height = 0;
@@ -115,7 +119,7 @@ void Application::loadBestScore() {
     if (!text) return;
     try {
         session_->setBestDepth(std::stof(*text));
-    } catch (const std::exception&) {
+    } catch (const std::exception &) {
         OV_LOG_WARN("Ignoring unreadable best score file");
     }
 }
@@ -135,6 +139,7 @@ void Application::setScreen(Screen screen) {
 }
 
 void Application::startRun() {
+    session_->setRotorPreferences(settings_.rotors);
     session_->restart();
     roll_ = 0.0f;
     // Space is also the dive key; do not dive on the confirmation press that
@@ -145,9 +150,27 @@ void Application::startRun() {
     setScreen(Screen::Playing);
 }
 
+void Application::refreshCustomizePreview() {
+    game::RotorFamily family = game::RotorFamily::Default;
+    int variant = settings_.rotors.defaultVariant;
+    if (customizeIndex_ == 1) {
+        family = game::RotorFamily::Wedge;
+        variant = settings_.rotors.wedgeVariant;
+    } else if (customizeIndex_ == 2) {
+        family = game::RotorFamily::Grid;
+        variant = settings_.rotors.gridVariant;
+    }
+
+    utils::Random rng(0xC0570u + static_cast<std::uint32_t>(family) * 31u +
+                      static_cast<std::uint32_t>(variant));
+    previewObstacles_.clear();
+    previewObstacles_.push_back(
+        game::ObstacleFactory::createFamily(family, rng, 0.0f, 0.2f, variant));
+}
+
 bool Application::confirmPressed() {
     using platform::Key;
-    const platform::Input& input = window_.input();
+    const platform::Input &input = window_.input();
     return input.wasPressed(Key::Enter) || input.wasPressed(Key::Space);
 }
 
@@ -155,10 +178,10 @@ bool Application::backPressed() {
     return window_.input().wasPressed(platform::Key::Escape);
 }
 
-void Application::navigate(int& index, int count) {
+void Application::navigate(int &index, int count) {
     using platform::Key;
     if (count <= 0) return;
-    const platform::Input& input = window_.input();
+    const platform::Input &input = window_.input();
     if (input.wasPressed(Key::Up) || input.wasPressed(Key::W)) index = (index + count - 1) % count;
     if (input.wasPressed(Key::Down) || input.wasPressed(Key::S)) index = (index + 1) % count;
     index = std::clamp(index, 0, count - 1);
@@ -179,11 +202,11 @@ void Application::updatePointer() {
                  static_cast<float>(std::max(1, windowHeight));
 }
 
-int Application::itemAt(const glm::vec2& point) const {
+int Application::itemAt(const glm::vec2 &point) const {
     // hits_ belongs to the layout drawn last frame; ignore it during the first
     // frame of a new screen.
     if (hitsScreen_ != screen_) return -1;
-    for (const HitArea& area : hits_) {
+    for (const HitArea &area : hits_) {
         if (point.x >= area.x && point.x <= area.x + area.width && point.y >= area.y &&
             point.y <= area.y + area.height) {
             return area.index;
@@ -205,8 +228,8 @@ int Application::clickedItem() const {
     return itemAt(pointer_);
 }
 
-const Application::HitArea* Application::hitArea(int index) const {
-    for (const HitArea& area : hits_) {
+const Application::HitArea *Application::hitArea(int index) const {
+    for (const HitArea &area : hits_) {
         if (area.index == index) return &area;
     }
     return nullptr;
@@ -216,11 +239,27 @@ void Application::update(float dt) {
     updatePointer();
 
     switch (screen_) {
-        case Screen::Home: updateHome(dt); break;
-        case Screen::Settings: updateSettings(dt); break;
-        case Screen::Playing: updatePlaying(dt); break;
-        case Screen::Paused: updatePaused(dt); break;
-        case Screen::GameOver: updateGameOver(dt); break;
+    case Screen::Home:
+        updateHome(dt);
+        break;
+    case Screen::PlayMenu:
+        updatePlayMenu(dt);
+        break;
+    case Screen::Customize:
+        updateCustomize(dt);
+        break;
+    case Screen::Settings:
+        updateSettings(dt);
+        break;
+    case Screen::Playing:
+        updatePlaying(dt);
+        break;
+    case Screen::Paused:
+        updatePaused(dt);
+        break;
+    case Screen::GameOver:
+        updateGameOver(dt);
+        break;
     }
 }
 
@@ -239,7 +278,8 @@ void Application::updateHome(float dt) {
     }
 
     if (homeIndex_ == 0) {
-        startRun();
+        playIndex_ = 0;
+        setScreen(Screen::PlayMenu);
     } else if (homeIndex_ == 1) {
         settingsReturn_ = Screen::Home;
         setScreen(Screen::Settings);
@@ -248,10 +288,128 @@ void Application::updateHome(float dt) {
     }
 }
 
+void Application::updatePlayMenu(float dt) {
+    backdrop_.update(dt);
+
+    constexpr int itemCount = 3;
+    if (backPressed()) {
+        setScreen(Screen::Home);
+        return;
+    }
+
+    navigate(playIndex_, itemCount);
+    const int hover = hoveredItem();
+    if (hover >= 0) playIndex_ = hover;
+    const int click = clickedItem();
+    if (click >= 0) playIndex_ = click;
+    if (!(confirmPressed() || click >= 0)) return;
+
+    if (playIndex_ == 0) {
+        startRun();
+    } else if (playIndex_ == 1) {
+        customizeIndex_ = 0;
+        customizeMessage_.clear();
+        refreshCustomizePreview();
+        setScreen(Screen::Customize);
+    } else {
+        setScreen(Screen::Home);
+    }
+}
+
+void Application::updateCustomize(float dt) {
+    using platform::Key;
+    constexpr int itemCount = 4;
+    platform::Input &input = window_.input();
+    backdrop_.update(dt);
+    customizeMessageTimer_ = std::max(0.0f, customizeMessageTimer_ - dt);
+    if (customizeMessageTimer_ == 0.0f) customizeMessage_.clear();
+    for (game::Obstacle &obstacle : previewObstacles_)
+        obstacle.update(dt);
+
+    if (backPressed()) {
+        setScreen(Screen::PlayMenu);
+        return;
+    }
+
+    const int previousIndex = customizeIndex_;
+    navigate(customizeIndex_, itemCount);
+    const int hover = hoveredItem();
+    if (hover >= 0) customizeIndex_ = hover;
+    const int click = clickedItem();
+    if (click >= 0) customizeIndex_ = click;
+    if (customizeIndex_ != previousIndex) refreshCustomizePreview();
+
+    const bool pressedLeft = input.wasPressed(Key::Left) || input.wasPressed(Key::A);
+    const bool pressedRight = input.wasPressed(Key::Right) || input.wasPressed(Key::D);
+    bool left = pressedLeft;
+    bool right = pressedRight;
+    const int direction = (input.isDown(Key::Right) || input.isDown(Key::D) ? 1 : 0) -
+                          (input.isDown(Key::Left) || input.isDown(Key::A) ? 1 : 0);
+    if (direction == 0) {
+        repeatDirection_ = 0;
+        repeatTimer_ = 0.0f;
+    } else if (direction != repeatDirection_) {
+        repeatDirection_ = direction;
+        repeatTimer_ = 0.0f;
+    } else {
+        repeatTimer_ += dt;
+        if (repeatTimer_ >= 0.10f) {
+            repeatTimer_ = 0.0f;
+            left = left || direction < 0;
+            right = right || direction > 0;
+        }
+    }
+
+    bool toggleRequested = confirmPressed();
+    bool cycleRequested = left || right;
+    if (click >= 0 && customizeIndex_ < 3) {
+        if (const HitArea *area = hitArea(click)) {
+            const float relativeX = (pointer_.x - area->x) / area->width;
+            const float relativeY = (pointer_.y - area->y) / area->height;
+            const bool variantClicked = relativeY >= 0.35f && relativeY <= 0.85f;
+            if (variantClicked) {
+                left = relativeX < 0.5f;
+                right = !left;
+                cycleRequested = true;
+                toggleRequested = false;
+            } else {
+                cycleRequested = false;
+                toggleRequested = true;
+            }
+        }
+    }
+
+    if (customizeIndex_ == 3 && (toggleRequested || click >= 0)) {
+        setScreen(Screen::PlayMenu);
+        return;
+    }
+
+    bool changed = false;
+    const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
+                                          game::RotorFamily::Grid};
+    if (customizeIndex_ < 3 && cycleRequested) {
+        settings_.rotors.cycleVariant(families[customizeIndex_], left ? -1 : 1);
+        changed = true;
+    } else if (customizeIndex_ < 3 && toggleRequested) {
+        if (!settings_.rotors.toggleFamily(families[customizeIndex_])) {
+            customizeMessage_ = "AT LEAST ONE ROTOR FAMILY MUST STAY ENABLED";
+            customizeMessageTimer_ = 2.5f;
+        } else {
+            changed = true;
+        }
+    }
+
+    if (changed) {
+        settings_.clamp();
+        refreshCustomizePreview();
+        saveSettings();
+    }
+}
+
 void Application::updateSettings(float dt) {
     using platform::Key;
     constexpr int rowCount = 7;
-    platform::Input& input = window_.input();
+    platform::Input &input = window_.input();
 
     if (backPressed()) {
         setScreen(settingsReturn_);
@@ -290,7 +448,7 @@ void Application::updateSettings(float dt) {
     // Clicking a row nudges a slider toward the side that was clicked, and
     // toggles switches.
     if (click >= 0) {
-        if (const HitArea* area = hitArea(click)) {
+        if (const HitArea *area = hitArea(click)) {
             if (pointer_.x < area->x + area->width * 0.5f) {
                 left = true;
             } else {
@@ -303,52 +461,51 @@ void Application::updateSettings(float dt) {
     bool changed = false;
 
     switch (settingsIndex_) {
-        case 0:
-            if (left || right || activated) {
-                const float step = left ? -0.1f : 0.1f;
-                settings_.mouseSensitivity =
-                    std::clamp(settings_.mouseSensitivity + step, 0.25f, 3.0f);
-                changed = true;
-            }
-            break;
-        case 1:
-            if (left || right || activated) {
-                const float step = left ? -0.05f : 0.05f;
-                settings_.cameraMotion = std::clamp(settings_.cameraMotion + step, 0.0f, 1.0f);
-                changed = true;
-            }
-            break;
-        case 2:
-            if (left || right || activated) {
-                const float step = left ? -0.05f : 0.05f;
-                settings_.volume = std::clamp(settings_.volume + step, 0.0f, 1.0f);
-                changed = true;
-            }
-            break;
-        case 3:
-            if (activated || pressedLeft || pressedRight) {
-                settings_.fullscreen = !settings_.fullscreen;
-                changed = true;
-            }
-            break;
-        case 4:
-            if (activated || pressedLeft || pressedRight) {
-                settings_.vsync = !settings_.vsync;
-                changed = true;
-            }
-            break;
-        case 5:
-            if (activated) {
-                settings_ = Settings{};
-                changed = true;
-            }
-            break;
-        default:
-            if (activated) {
-                saveSettings();
-                setScreen(settingsReturn_);
-            }
-            break;
+    case 0:
+        if (left || right || activated) {
+            const float step = left ? -0.1f : 0.1f;
+            settings_.mouseSensitivity = std::clamp(settings_.mouseSensitivity + step, 0.25f, 3.0f);
+            changed = true;
+        }
+        break;
+    case 1:
+        if (left || right || activated) {
+            const float step = left ? -0.05f : 0.05f;
+            settings_.cameraMotion = std::clamp(settings_.cameraMotion + step, 0.0f, 1.0f);
+            changed = true;
+        }
+        break;
+    case 2:
+        if (left || right || activated) {
+            const float step = left ? -0.05f : 0.05f;
+            settings_.volume = std::clamp(settings_.volume + step, 0.0f, 1.0f);
+            changed = true;
+        }
+        break;
+    case 3:
+        if (activated || pressedLeft || pressedRight) {
+            settings_.fullscreen = !settings_.fullscreen;
+            changed = true;
+        }
+        break;
+    case 4:
+        if (activated || pressedLeft || pressedRight) {
+            settings_.vsync = !settings_.vsync;
+            changed = true;
+        }
+        break;
+    case 5:
+        if (activated) {
+            settings_ = Settings{};
+            changed = true;
+        }
+        break;
+    default:
+        if (activated) {
+            saveSettings();
+            setScreen(settingsReturn_);
+        }
+        break;
     }
 
     if (changed) {
@@ -404,7 +561,7 @@ void Application::updatePaused(float) {
 }
 
 void Application::updateGameOver(float dt) {
-    platform::Input& input = window_.input();
+    platform::Input &input = window_.input();
     constexpr int itemCount = 2;
 
     // Keep the world turning in slow motion while the numbers are on screen.
@@ -439,7 +596,7 @@ void Application::updateGameOver(float dt) {
 
 game::PlayerInput Application::gatherPlayerInput() {
     using platform::Key;
-    platform::Input& input = window_.input();
+    platform::Input &input = window_.input();
 
     game::PlayerInput result;
     result.move.x = (input.isDown(Key::D) || input.isDown(Key::Right) ? 1.0f : 0.0f) -
@@ -457,14 +614,14 @@ game::PlayerInput Application::gatherPlayerInput() {
 }
 
 renderer::RenderScene Application::buildScene(float dt) {
-    const bool inRun = screen_ == Screen::Playing || screen_ == Screen::Paused ||
-                       screen_ == Screen::GameOver;
-    const game::Player& player = session_->player();
+    const bool inRun =
+        screen_ == Screen::Playing || screen_ == Screen::Paused || screen_ == Screen::GameOver;
+    const game::Player &player = session_->player();
 
     glm::vec3 position(0.0f);
     float yaw = 0.0f;
     float tilt = 0.0f;
-    std::deque<game::Obstacle> const* obstacles = nullptr;
+    std::deque<game::Obstacle> const *obstacles = nullptr;
     float speed01 = 0.0f;
 
     if (inRun) {
@@ -479,6 +636,10 @@ renderer::RenderScene Application::buildScene(float dt) {
         tilt = 0.14f;
         obstacles = &backdrop_.obstacles();
         speed01 = 0.18f;
+        if (screen_ == Screen::Customize) {
+            if (!previewObstacles_.empty()) previewObstacles_.front().y = position.y - 14.0f;
+            obstacles = &previewObstacles_;
+        }
     }
 
     // Lean into sideways movement relative to the view. Camera motion lets the
@@ -494,7 +655,8 @@ renderer::RenderScene Application::buildScene(float dt) {
     int width = 1;
     int height = 1;
     window_.framebufferSize(width, height);
-    const float aspect = static_cast<float>(std::max(1, width)) / static_cast<float>(std::max(1, height));
+    const float aspect =
+        static_cast<float>(std::max(1, width)) / static_cast<float>(std::max(1, height));
     camera_.update(position, yaw, tilt, roll_, fov, aspect);
 
     renderer::RenderScene scene;
@@ -511,7 +673,7 @@ renderer::RenderScene Application::buildScene(float dt) {
     return scene;
 }
 
-void Application::buildUi(renderer::UiFrame& ui, int width, int height) {
+void Application::buildUi(renderer::UiFrame &ui, int width, int height) {
     hits_.clear();
     hitsScreen_ = screen_;
 
@@ -520,16 +682,31 @@ void Application::buildUi(renderer::UiFrame& ui, int width, int height) {
     const float scale = std::clamp(h / 720.0f, 0.75f, 2.5f);
 
     switch (screen_) {
-        case Screen::Home: buildHome(ui, w, h, scale); break;
-        case Screen::Settings: buildSettings(ui, w, h, scale); break;
-        case Screen::Paused: buildPause(ui, w, h, scale); break;
-        case Screen::GameOver: buildGameOver(ui, w, h, scale); break;
-        case Screen::Playing: break;
+    case Screen::Home:
+        buildHome(ui, w, h, scale);
+        break;
+    case Screen::PlayMenu:
+        buildPlayMenu(ui, w, h, scale);
+        break;
+    case Screen::Customize:
+        buildCustomize(ui, w, h, scale);
+        break;
+    case Screen::Settings:
+        buildSettings(ui, w, h, scale);
+        break;
+    case Screen::Paused:
+        buildPause(ui, w, h, scale);
+        break;
+    case Screen::GameOver:
+        buildGameOver(ui, w, h, scale);
+        break;
+    case Screen::Playing:
+        break;
     }
 }
 
-void Application::addMenu(renderer::UiFrame& ui, float w, float firstY, float rowHeight, float size,
-                          const std::string* labels, int count, int selected) {
+void Application::addMenu(renderer::UiFrame &ui, float w, float firstY, float rowHeight, float size,
+                          const std::string *labels, int count, int selected) {
     const float bandWidth = 380.0f * (size / 28.0f);
     for (int i = 0; i < count; ++i) {
         const bool active = i == selected;
@@ -541,11 +718,9 @@ void Application::addMenu(renderer::UiFrame& ui, float w, float firstY, float ro
     }
 }
 
-void Application::buildHome(renderer::UiFrame& ui, float w, float h, float scale) {
+void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale) {
     ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.52f)});
 
-    // Left column: wordmark and menu. The shaft stays clear on the right so the
-    // eye has one strong focal point instead of three stacked in the centre.
     const float x = w * 0.07f;
     const float titleSize = 78.0f * scale;
     const float titleY = h * 0.20f;
@@ -569,22 +744,103 @@ void Application::buildHome(renderer::UiFrame& ui, float w, float h, float scale
         }
         ui.texts.push_back(makeText(items[i], x, y, itemSize, active ? uiAccent : uiDim,
                                     renderer::TextAlign::Left, active, active ? 0.45f : 0.0f));
-        hits_.push_back({x - 28.0f * scale, y - 14.0f * scale, 360.0f * scale,
-                         itemSize * 1.5f, i});
+        hits_.push_back({x - 28.0f * scale, y - 14.0f * scale, 360.0f * scale, itemSize * 1.5f, i});
     }
 
-    // Small stat block under the menu, anchored by a short accent tick.
     const float statsY = h * 0.88f;
-    ui.rects.push_back({x, statsY, 26.0f * scale, 2.0f * scale,
-                        glm::vec4(glm::vec3(uiAccent), 0.75f)});
+    ui.rects.push_back(
+        {x, statsY, 26.0f * scale, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.75f)});
     ui.texts.push_back(makeText("BEST DEPTH", x, statsY + 12.0f * scale, 11.0f * scale, uiDim,
                                 renderer::TextAlign::Left, false, 0.0f, 2.4f * scale));
-    ui.texts.push_back(makeText(std::to_string(static_cast<int>(session_->bestDepth())) + " M",
-                                x, statsY + 32.0f * scale, 21.0f * scale, uiWhite,
+    ui.texts.push_back(makeText(std::to_string(static_cast<int>(session_->bestDepth())) + " M", x,
+                                statsY + 32.0f * scale, 21.0f * scale, uiWhite,
                                 renderer::TextAlign::Left, true));
 }
 
-void Application::buildSettings(renderer::UiFrame& ui, float w, float h, float scale) {
+void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float scale) {
+    ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.48f)});
+    ui.texts.push_back(makeText("PLAY", w * 0.5f, h * 0.27f, 48.0f * scale, uiWhite,
+                                renderer::TextAlign::Center, true, 0.35f, 4.0f * scale));
+
+    const std::string items[3] = {"START RUN", "CUSTOMIZE", "BACK"};
+    addMenu(ui, w, h * 0.46f, 58.0f * scale, 25.0f * scale, items, 3, playIndex_);
+}
+
+void Application::buildCustomize(renderer::UiFrame &ui, float w, float h, float scale) {
+    ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.16f)});
+
+    const float panelX = 22.0f * scale;
+    const float panelY = h * 0.09f;
+    const float panelWidth = std::min(w * 0.58f, 650.0f * scale);
+    const float panelHeight = h * 0.83f;
+    ui.rects.push_back({panelX, panelY, panelWidth, panelHeight, panelFill});
+    ui.rects.push_back(
+        {panelX, panelY, panelWidth, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.62f)});
+    ui.texts.push_back(makeText("CUSTOMIZE ROTORS", panelX + 24.0f * scale, panelY + 28.0f * scale,
+                                28.0f * scale, uiWhite, renderer::TextAlign::Left, true, 0.28f,
+                                1.4f * scale));
+    ui.texts.push_back(makeText("CHOOSE FAMILIES AND VARIANTS", panelX + 24.0f * scale,
+                                panelY + 57.0f * scale, 11.0f * scale, uiDim,
+                                renderer::TextAlign::Left, false, 0.0f, 1.1f * scale));
+
+    const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
+                                          game::RotorFamily::Grid};
+    const std::string variants[] = {game::defaultVariantName(settings_.rotors.defaultVariant),
+                                    game::wedgeVariantName(settings_.rotors.wedgeVariant),
+                                    game::gridVariantName(settings_.rotors.gridVariant)};
+    const bool enabled[] = {settings_.rotors.defaultEnabled, settings_.rotors.wedgeEnabled,
+                            settings_.rotors.gridEnabled};
+
+    const float firstY = panelY + 100.0f * scale;
+    const float cardHeight = 108.0f * scale;
+    for (int i = 0; i < 3; ++i) {
+        const bool active = i == customizeIndex_;
+        const float y = firstY + static_cast<float>(i) * cardHeight;
+        if (active) {
+            ui.rects.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
+                                98.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.08f)});
+        }
+        const glm::vec4 color = active ? uiAccent : uiDim;
+        ui.texts.push_back(makeText(game::familyName(families[i]), panelX + 22.0f * scale,
+                                    y + 4.0f * scale, 15.0f * scale, color,
+                                    renderer::TextAlign::Left, active, active ? 0.25f : 0.0f));
+        ui.texts.push_back(makeText(enabled[i] ? "ENABLED" : "DISABLED",
+                                    panelX + panelWidth - 22.0f * scale, y + 4.0f * scale,
+                                    11.0f * scale, enabled[i] ? uiAccent : uiDim,
+                                    renderer::TextAlign::Right, true));
+
+        const float variantY = y + 36.0f * scale;
+        ui.rects.push_back({panelX + 18.0f * scale, variantY - 5.0f * scale,
+                            panelWidth - 36.0f * scale, 38.0f * scale,
+                            glm::vec4(glm::vec3(color), active ? 0.10f : 0.04f)});
+        ui.texts.push_back(makeText("<  " + variants[i] + "  >", panelX + panelWidth * 0.5f,
+                                    variantY, 12.0f * scale, color, renderer::TextAlign::Center,
+                                    active, active ? 0.20f : 0.0f));
+        hits_.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
+                         98.0f * scale, i});
+    }
+
+    const float backY = firstY + 3.0f * cardHeight + 4.0f * scale;
+    const bool backActive = customizeIndex_ == 3;
+    ui.texts.push_back(makeText("BACK", panelX + 22.0f * scale, backY, 14.0f * scale,
+                                backActive ? uiAccent : uiDim, renderer::TextAlign::Left,
+                                backActive, backActive ? 0.25f : 0.0f));
+    hits_.push_back({panelX + 8.0f * scale, backY - 8.0f * scale, panelWidth - 16.0f * scale,
+                     32.0f * scale, 3});
+
+    if (!customizeMessage_.empty()) {
+        ui.texts.push_back(makeText(customizeMessage_, panelX + 22.0f * scale,
+                                    panelY + panelHeight - 42.0f * scale, 10.0f * scale, uiPink,
+                                    renderer::TextAlign::Left, true));
+    } else {
+        ui.texts.push_back(makeText("UP/DOWN FAMILY   LEFT/RIGHT VARIANT   ENTER TOGGLE",
+                                    panelX + 22.0f * scale, panelY + panelHeight - 42.0f * scale,
+                                    9.0f * scale, uiDim, renderer::TextAlign::Left, false, 0.0f,
+                                    0.45f * scale));
+    }
+}
+
+void Application::buildSettings(renderer::UiFrame &ui, float w, float h, float scale) {
     ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.68f)});
 
     ui.texts.push_back(makeText("SETTINGS", w * 0.5f, h * 0.13f, 40.0f * scale, uiWhite,
@@ -598,14 +854,19 @@ void Application::buildSettings(renderer::UiFrame& ui, float w, float h, float s
     const float panelHeight = rowHeight * static_cast<float>(rowCount) + 36.0f * scale;
 
     ui.rects.push_back({panelX, panelY, panelWidth, panelHeight, panelFill});
-    ui.rects.push_back({panelX, panelY, panelWidth, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.55f)});
+    ui.rects.push_back(
+        {panelX, panelY, panelWidth, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.55f)});
 
-    const std::string labels[rowCount] = {"MOUSE SENSITIVITY", "CAMERA MOTION", "MASTER VOLUME",
-                                          "FULLSCREEN", "V-SYNC", "RESTORE DEFAULTS", "BACK"};
-    const std::string values[rowCount] = {
-        sensitivityText(settings_.mouseSensitivity), percentText(settings_.cameraMotion),
-        percentText(settings_.volume), settings_.fullscreen ? "ON" : "OFF",
-        settings_.vsync ? "ON" : "OFF", "", ""};
+    const std::string labels[rowCount] = {
+        "MOUSE SENSITIVITY", "CAMERA MOTION", "MASTER VOLUME", "FULLSCREEN", "V-SYNC",
+        "RESTORE DEFAULTS",  "BACK"};
+    const std::string values[rowCount] = {sensitivityText(settings_.mouseSensitivity),
+                                          percentText(settings_.cameraMotion),
+                                          percentText(settings_.volume),
+                                          settings_.fullscreen ? "ON" : "OFF",
+                                          settings_.vsync ? "ON" : "OFF",
+                                          "",
+                                          ""};
 
     const float textSize = 18.0f * scale;
     for (int i = 0; i < rowCount; ++i) {
@@ -613,9 +874,8 @@ void Application::buildSettings(renderer::UiFrame& ui, float w, float h, float s
         const float y = panelY + 18.0f * scale + static_cast<float>(i) * rowHeight;
 
         if (active) {
-            ui.rects.push_back({panelX + 8.0f * scale, y - 8.0f * scale,
-                                panelWidth - 16.0f * scale, rowHeight - 12.0f * scale,
-                                glm::vec4(glm::vec3(uiAccent), 0.07f)});
+            ui.rects.push_back({panelX + 8.0f * scale, y - 8.0f * scale, panelWidth - 16.0f * scale,
+                                rowHeight - 12.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.07f)});
         }
 
         const glm::vec4 color = active ? uiAccent : uiDim;
@@ -628,10 +888,9 @@ void Application::buildSettings(renderer::UiFrame& ui, float w, float h, float s
         }
         hits_.push_back({panelX, y - 10.0f * scale, panelWidth, rowHeight - 8.0f * scale, i});
     }
-
 }
 
-void Application::buildPause(renderer::UiFrame& ui, float w, float h, float scale) {
+void Application::buildPause(renderer::UiFrame &ui, float w, float h, float scale) {
     ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.62f)});
 
     ui.texts.push_back(makeText("PAUSED", w * 0.5f, h * 0.26f, 54.0f * scale, uiWhite,
@@ -639,10 +898,9 @@ void Application::buildPause(renderer::UiFrame& ui, float w, float h, float scal
 
     const std::string items[3] = {"RESUME", "SETTINGS", "MAIN MENU"};
     addMenu(ui, w, h * 0.46f, 54.0f * scale, 25.0f * scale, items, 3, pauseIndex_);
-
 }
 
-void Application::buildGameOver(renderer::UiFrame& ui, float w, float h, float scale) {
+void Application::buildGameOver(renderer::UiFrame &ui, float w, float h, float scale) {
     ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.58f)});
 
     const bool newBest = session_->isNewBest();
@@ -654,15 +912,13 @@ void Application::buildGameOver(renderer::UiFrame& ui, float w, float h, float s
                                 w * 0.5f, h * 0.24f, 82.0f * scale, uiWhite,
                                 renderer::TextAlign::Center, true, 0.25f));
 
-    ui.texts.push_back(makeText("BEST  " + std::to_string(static_cast<int>(session_->bestDepth())) +
-                                    " M",
-                                w * 0.5f, h * 0.24f + 112.0f * scale, 16.0f * scale,
-                                glm::vec4(glm::vec3(uiDim), 0.8f), renderer::TextAlign::Center, false,
-                                0.0f, 3.0f * scale));
+    ui.texts.push_back(makeText(
+        "BEST  " + std::to_string(static_cast<int>(session_->bestDepth())) + " M", w * 0.5f,
+        h * 0.24f + 112.0f * scale, 16.0f * scale, glm::vec4(glm::vec3(uiDim), 0.8f),
+        renderer::TextAlign::Center, false, 0.0f, 3.0f * scale));
 
     const std::string items[2] = {"RETRY", "MAIN MENU"};
     addMenu(ui, w, h * 0.64f, 50.0f * scale, 24.0f * scale, items, 2, overIndex_);
-
 }
 
 void Application::updateTitle() {
@@ -682,7 +938,7 @@ int Application::run() {
         window_.input().beginFrame();
         window_.pollEvents();
 
-        platform::Input& input = window_.input();
+        platform::Input &input = window_.input();
         if (input.wasPressed(Key::F11)) {
             settings_.fullscreen = !window_.isFullscreen();
             window_.setFullscreen(settings_.fullscreen);
@@ -718,4 +974,4 @@ int Application::run() {
     return 0;
 }
 
-}  // namespace overloaded::core
+} // namespace overloaded::core

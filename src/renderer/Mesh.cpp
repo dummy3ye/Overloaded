@@ -5,7 +5,7 @@
 
 namespace overloaded::renderer {
 
-Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<std::uint32_t>& indices)
+Mesh::Mesh(const std::vector<Vertex> &vertices, const std::vector<std::uint32_t> &indices)
     : indexCount_(static_cast<GLsizei>(indices.size())) {
     glGenVertexArrays(1, &vao_);
     glBindVertexArray(vao_);
@@ -17,32 +17,33 @@ Mesh::Mesh(const std::vector<Vertex>& vertices, const std::vector<std::uint32_t>
 
     glGenBuffers(1, &ebo_);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ebo_);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLsizeiptr>(indices.size() * sizeof(std::uint32_t)),
-                 indices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                 static_cast<GLsizeiptr>(indices.size() * sizeof(std::uint32_t)), indices.data(),
+                 GL_STATIC_DRAW);
 
     const auto stride = static_cast<GLsizei>(sizeof(Vertex));
     glEnableVertexAttribArray(0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, stride,
-                          reinterpret_cast<const void*>(offsetof(Vertex, position)));
+                          reinterpret_cast<const void *>(offsetof(Vertex, position)));
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, stride,
-                          reinterpret_cast<const void*>(offsetof(Vertex, normal)));
+                          reinterpret_cast<const void *>(offsetof(Vertex, normal)));
     glEnableVertexAttribArray(2);
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, stride,
-                          reinterpret_cast<const void*>(offsetof(Vertex, uv)));
+                          reinterpret_cast<const void *>(offsetof(Vertex, uv)));
 
     glBindVertexArray(0);
 }
 
-Mesh::~Mesh() { release(); }
+Mesh::~Mesh() {
+    release();
+}
 
-Mesh::Mesh(Mesh&& other) noexcept
-    : vao_(std::exchange(other.vao_, 0)),
-      vbo_(std::exchange(other.vbo_, 0)),
-      ebo_(std::exchange(other.ebo_, 0)),
-      indexCount_(std::exchange(other.indexCount_, 0)) {}
+Mesh::Mesh(Mesh &&other) noexcept
+    : vao_(std::exchange(other.vao_, 0)), vbo_(std::exchange(other.vbo_, 0)),
+      ebo_(std::exchange(other.ebo_, 0)), indexCount_(std::exchange(other.indexCount_, 0)) {}
 
-Mesh& Mesh::operator=(Mesh&& other) noexcept {
+Mesh &Mesh::operator=(Mesh &&other) noexcept {
     if (this != &other) {
         release();
         vao_ = std::exchange(other.vao_, 0);
@@ -66,4 +67,4 @@ void Mesh::draw() const {
     glBindVertexArray(0);
 }
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

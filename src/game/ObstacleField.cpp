@@ -6,7 +6,9 @@
 
 namespace overloaded::game {
 
-ObstacleField::ObstacleField(std::uint32_t seed) : rng_(seed) { reset(seed); }
+ObstacleField::ObstacleField(std::uint32_t seed) : rng_(seed) {
+    reset(seed);
+}
 
 void ObstacleField::reset(std::uint32_t seed) {
     rng_.seed(seed);
@@ -15,10 +17,11 @@ void ObstacleField::reset(std::uint32_t seed) {
 }
 
 void ObstacleField::update(float dt, float playerY, float difficulty) {
-    for (Obstacle& obstacle : obstacles_) obstacle.update(dt);
+    for (Obstacle &obstacle : obstacles_)
+        obstacle.update(dt);
 
     while (nextSpawnY_ > playerY - config::spawnAhead) {
-        obstacles_.push_back(ObstacleFactory::create(rng_, nextSpawnY_, difficulty));
+        obstacles_.push_back(ObstacleFactory::create(rng_, nextSpawnY_, difficulty, preferences_));
         nextSpawnY_ -= obstacleSpacing(difficulty) + rng_.range(-4.0f, 6.0f);
     }
 
@@ -27,11 +30,12 @@ void ObstacleField::update(float dt, float playerY, float difficulty) {
     }
 }
 
-bool ObstacleField::collides(float prevY, float currY, const glm::vec2& position, float radius) const {
-    for (const Obstacle& obstacle : obstacles_) {
+bool ObstacleField::collides(float prevY, float currY, const glm::vec2 &position,
+                             float radius) const {
+    for (const Obstacle &obstacle : obstacles_) {
         if (obstacle.intersects(prevY, currY, position, radius)) return true;
     }
     return false;
 }
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

@@ -11,7 +11,7 @@ OV_TEST(sessionStartsPlayingAtTheTop) {
 
 OV_TEST(sessionFallsAndEventuallyDies) {
     GameSession session(5);
-    PlayerInput idle;  // no steering, the player drops straight down the center hub line
+    PlayerInput idle; // no steering, the player drops straight down the center hub line
     for (int i = 0; i < 60 * 120 && session.state() == GameSession::State::Playing; ++i) {
         session.update(1.0f / 60.0f, idle, false);
     }

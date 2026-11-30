@@ -17,7 +17,7 @@ void Player::reset() {
     tilt_ = 0.0f;
 }
 
-void Player::update(float dt, const PlayerInput& input, float targetFallSpeed) {
+void Player::update(float dt, const PlayerInput &input, float targetFallSpeed) {
     yaw_ += input.look.x;
     tilt_ = std::clamp(tilt_ + input.look.y, 0.0f, config::maxTilt);
 
@@ -58,4 +58,4 @@ void Player::update(float dt, const PlayerInput& input, float targetFallSpeed) {
     position_.y -= fallSpeed_ * dt;
 }
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

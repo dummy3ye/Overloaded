@@ -6,28 +6,59 @@ namespace overloaded::platform {
 
 namespace {
 
-bool translateKey(int glfwKey, Key& out) {
+bool translateKey(int glfwKey, Key &out) {
     switch (glfwKey) {
-        case GLFW_KEY_W: out = Key::W; return true;
-        case GLFW_KEY_A: out = Key::A; return true;
-        case GLFW_KEY_S: out = Key::S; return true;
-        case GLFW_KEY_D: out = Key::D; return true;
-        case GLFW_KEY_UP: out = Key::Up; return true;
-        case GLFW_KEY_DOWN: out = Key::Down; return true;
-        case GLFW_KEY_LEFT: out = Key::Left; return true;
-        case GLFW_KEY_RIGHT: out = Key::Right; return true;
-        case GLFW_KEY_SPACE: out = Key::Space; return true;
-        case GLFW_KEY_LEFT_SHIFT: out = Key::LeftShift; return true;
-        case GLFW_KEY_LEFT_CONTROL: out = Key::LeftControl; return true;
-        case GLFW_KEY_ESCAPE: out = Key::Escape; return true;
-        case GLFW_KEY_ENTER: out = Key::Enter; return true;
-        case GLFW_KEY_R: out = Key::R; return true;
-        case GLFW_KEY_F11: out = Key::F11; return true;
-        default: return false;
+    case GLFW_KEY_W:
+        out = Key::W;
+        return true;
+    case GLFW_KEY_A:
+        out = Key::A;
+        return true;
+    case GLFW_KEY_S:
+        out = Key::S;
+        return true;
+    case GLFW_KEY_D:
+        out = Key::D;
+        return true;
+    case GLFW_KEY_UP:
+        out = Key::Up;
+        return true;
+    case GLFW_KEY_DOWN:
+        out = Key::Down;
+        return true;
+    case GLFW_KEY_LEFT:
+        out = Key::Left;
+        return true;
+    case GLFW_KEY_RIGHT:
+        out = Key::Right;
+        return true;
+    case GLFW_KEY_SPACE:
+        out = Key::Space;
+        return true;
+    case GLFW_KEY_LEFT_SHIFT:
+        out = Key::LeftShift;
+        return true;
+    case GLFW_KEY_LEFT_CONTROL:
+        out = Key::LeftControl;
+        return true;
+    case GLFW_KEY_ESCAPE:
+        out = Key::Escape;
+        return true;
+    case GLFW_KEY_ENTER:
+        out = Key::Enter;
+        return true;
+    case GLFW_KEY_R:
+        out = Key::R;
+        return true;
+    case GLFW_KEY_F11:
+        out = Key::F11;
+        return true;
+    default:
+        return false;
     }
 }
 
-}  // namespace
+} // namespace
 
 void Input::beginFrame() {
     pressed_.fill(false);
@@ -66,4 +97,4 @@ void Input::onMouseButton(int glfwButton, int glfwAction) {
     }
 }
 
-}  // namespace overloaded::platform
+} // namespace overloaded::platform

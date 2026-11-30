@@ -2,18 +2,18 @@
 
 namespace overloaded::tests {
 
-std::vector<TestCase>& registry() {
+std::vector<TestCase> &registry() {
     static std::vector<TestCase> cases;
     return cases;
 }
 
 int failureCount = 0;
 
-}  // namespace overloaded::tests
+} // namespace overloaded::tests
 
 int main() {
     using namespace overloaded::tests;
-    for (const TestCase& test : registry()) {
+    for (const TestCase &test : registry()) {
         const int before = failureCount;
         test.function();
         std::cout << (failureCount == before ? "[ ok ] " : "[FAIL] ") << test.name << "\n";

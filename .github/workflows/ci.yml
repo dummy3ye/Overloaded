@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang-format clang-tidy libgl1-mesa-dev libasound2-dev xorg-dev
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DOVERLOADED_ENABLE_CLANG_TIDY=${{ matrix.os == 'ubuntu-latest' }}
+      - name: Build
+        run: cmake --build build --config Release --parallel 2
+      - name: Test
+        run: ctest --test-dir build --build-config Release --output-on-failure
+      - name: Check formatting
+        if: runner.os == 'Linux'
+        run: bash scripts/checkFormat.sh

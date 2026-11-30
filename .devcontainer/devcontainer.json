@@ -1,0 +1,26 @@
+{
+  "name": "Overloaded C++",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "remoteUser": "vscode",
+  "runArgs": ["--init"],
+  "postCreateCommand": "git config core.hooksPath .githooks && cmake -S . -B build -DOVERLOADED_ENABLE_CLANG_TIDY=ON",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "ms-vscode.cpptools"
+      ],
+      "settings": {
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "clangd.arguments": ["--background-index", "--clang-tidy"],
+        "cmake.configureOnOpen": true,
+        "cmake.configureSettings": {
+          "OVERLOADED_ENABLE_CLANG_TIDY": "ON"
+        }
+      }
+    }
+  }
+}

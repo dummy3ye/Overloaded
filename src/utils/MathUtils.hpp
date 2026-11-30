@@ -8,9 +8,13 @@ namespace overloaded::utils {
 inline constexpr float pi = 3.14159265358979323846f;
 inline constexpr float twoPi = 2.0f * pi;
 
-inline float saturate(float v) { return std::clamp(v, 0.0f, 1.0f); }
+inline float saturate(float v) {
+    return std::clamp(v, 0.0f, 1.0f);
+}
 
-inline float lerp(float a, float b, float t) { return a + (b - a) * t; }
+inline float lerp(float a, float b, float t) {
+    return a + (b - a) * t;
+}
 
 inline float smoothstep(float edge0, float edge1, float x) {
     const float t = saturate((x - edge0) / (edge1 - edge0));
@@ -29,6 +33,8 @@ inline float wrapAngle(float radians) {
     return a;
 }
 
-inline float square(float v) { return v * v; }
+inline float square(float v) {
+    return v * v;
+}
 
-}  // namespace overloaded::utils
+} // namespace overloaded::utils

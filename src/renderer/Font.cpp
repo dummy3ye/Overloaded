@@ -21,8 +21,8 @@ constexpr int atlasPadding = 8;
 
 // Felzenszwalb and Huttenlocher's exact squared Euclidean distance transform,
 // run in place on a greyscale grid. O(width * height) per axis pass.
-void distanceTransform1D(const float* source, int count, float* target, int* rowStart,
-                         float* boundaries) {
+void distanceTransform1D(const float *source, int count, float *target, int *rowStart,
+                         float *boundaries) {
     constexpr float big = std::numeric_limits<float>::max();
     int k = 0;
     rowStart[0] = 0;
@@ -31,9 +31,9 @@ void distanceTransform1D(const float* source, int count, float* target, int* row
 
     for (int q = 1; q < count; ++q) {
         auto intersection = [&](int index) {
-            const float numerator = (source[q] + static_cast<float>(q * q)) -
-                                    (source[rowStart[index]] +
-                                     static_cast<float>(rowStart[index] * rowStart[index]));
+            const float numerator =
+                (source[q] + static_cast<float>(q * q)) -
+                (source[rowStart[index]] + static_cast<float>(rowStart[index] * rowStart[index]));
             const float denominator = 2.0f * static_cast<float>(q - rowStart[index]);
             return numerator / denominator;
         };
@@ -50,13 +50,14 @@ void distanceTransform1D(const float* source, int count, float* target, int* row
 
     k = 0;
     for (int q = 0; q < count; ++q) {
-        while (boundaries[k + 1] < static_cast<float>(q)) ++k;
+        while (boundaries[k + 1] < static_cast<float>(q))
+            ++k;
         const float delta = static_cast<float>(q - rowStart[k]);
         target[q] = delta * delta + source[rowStart[k]];
     }
 }
 
-void distanceTransform2D(std::vector<float>& grid, int width, int height) {
+void distanceTransform2D(std::vector<float> &grid, int width, int height) {
     const int longest = std::max(width, height);
     std::vector<float> transformed(static_cast<std::size_t>(longest));
     std::vector<float> boundaries(static_cast<std::size_t>(longest) + 1);
@@ -64,7 +65,7 @@ void distanceTransform2D(std::vector<float>& grid, int width, int height) {
     std::vector<float> column(static_cast<std::size_t>(height));
 
     for (int y = 0; y < height; ++y) {
-        float* row = grid.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width);
+        float *row = grid.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(width);
         distanceTransform1D(row, width, transformed.data(), rowStart.data(), boundaries.data());
         std::copy(transformed.begin(), transformed.begin() + width, row);
     }
@@ -86,7 +87,7 @@ void distanceTransform2D(std::vector<float>& grid, int width, int height) {
 
 // Turns a rasterized glyph atlas into a signed distance field: 0 outside, 0.5
 // on the edge, 1 deep inside. The shader thresholds the middle of that range.
-std::vector<std::uint8_t> buildDistanceField(const std::vector<std::uint8_t>& bitmap, int width,
+std::vector<std::uint8_t> buildDistanceField(const std::vector<std::uint8_t> &bitmap, int width,
                                              int height) {
     constexpr float far = 1e9f;
     std::vector<float> inside(static_cast<std::size_t>(width) * static_cast<std::size_t>(height));
@@ -110,33 +111,38 @@ std::vector<std::uint8_t> buildDistanceField(const std::vector<std::uint8_t>& bi
     return field;
 }
 
-}  // namespace
+} // namespace
 
 Font::~Font() {
     if (texture_ != 0) glDeleteTextures(1, &texture_);
 }
 
-const FontGlyph& Font::glyph(char c) const {
+const FontGlyph &Font::glyph(char c) const {
     const int index = (c >= static_cast<char>(firstChar) && c <= static_cast<char>(lastChar))
                           ? static_cast<int>(c) - firstChar
                           : static_cast<int>('?') - firstChar;
     return glyphs_[static_cast<std::size_t>(index)];
 }
 
-float Font::measure(const std::string& text, float pixelSize) const {
+float Font::measure(const std::string &text, float pixelSize) const {
     const float scale = pixelSize / bakeSize;
     float width = 0.0f;
-    for (const char c : text) width += glyph(c).advance * scale;
+    for (const char c : text)
+        width += glyph(c).advance * scale;
     return width;
 }
 
-float Font::ascent(float pixelSize) const { return ascent_ * pixelSize / bakeSize; }
-float Font::descent(float pixelSize) const { return descent_ * pixelSize / bakeSize; }
+float Font::ascent(float pixelSize) const {
+    return ascent_ * pixelSize / bakeSize;
+}
+float Font::descent(float pixelSize) const {
+    return descent_ * pixelSize / bakeSize;
+}
 float Font::lineHeight(float pixelSize) const {
     return (ascent_ + descent_ + lineGap_) * pixelSize / bakeSize;
 }
 
-bool Font::load(const std::string& assetPath) {
+bool Font::load(const std::string &assetPath) {
     const std::filesystem::path path = utils::resolveAssetPath(assetPath);
     const auto bytes = utils::readBinaryFile(path);
     if (!bytes || bytes->empty()) {
@@ -169,9 +175,8 @@ bool Font::load(const std::string& assetPath) {
         OV_LOG_ERROR("Could not start the font atlas packer");
         return false;
     }
-    const int packedCount =
-        stbtt_PackFontRange(&context, bytes->data(), 0, bakeSize, firstChar, charCount,
-                            packed.data());
+    const int packedCount = stbtt_PackFontRange(&context, bytes->data(), 0, bakeSize, firstChar,
+                                                charCount, packed.data());
     stbtt_PackEnd(&context);
     if (!packedCount) {
         OV_LOG_ERROR("Could not pack the font atlas, it is too small");
@@ -181,7 +186,7 @@ bool Font::load(const std::string& assetPath) {
     // Only the packed area needs the distance transform and the GPU upload.
     int usedWidth = 1;
     int usedHeight = 1;
-    for (const auto& glyph : packed) {
+    for (const auto &glyph : packed) {
         usedWidth = std::max(usedWidth, static_cast<int>(glyph.x1) + 1);
         usedHeight = std::max(usedHeight, static_cast<int>(glyph.y1) + 1);
     }
@@ -203,8 +208,8 @@ bool Font::load(const std::string& assetPath) {
     const float inverseWidth = 1.0f / static_cast<float>(usedWidth);
     const float inverseHeight = 1.0f / static_cast<float>(usedHeight);
     for (int i = 0; i < charCount; ++i) {
-        const stbtt_packedchar& source = packed[static_cast<std::size_t>(i)];
-        FontGlyph& target = glyphs_[static_cast<std::size_t>(i)];
+        const stbtt_packedchar &source = packed[static_cast<std::size_t>(i)];
+        FontGlyph &target = glyphs_[static_cast<std::size_t>(i)];
         target.u0 = (static_cast<float>(source.x0) - spread) * inverseWidth;
         target.v0 = (static_cast<float>(source.y0) - spread) * inverseHeight;
         target.u1 = (static_cast<float>(source.x1) + spread) * inverseWidth;
@@ -231,8 +236,9 @@ bool Font::load(const std::string& assetPath) {
     glBindTexture(GL_TEXTURE_2D, 0);
 
     OV_LOG_INFO("Font %s baked into a %dx%d distance field atlas",
-                std::filesystem::path(assetPath).filename().string().c_str(), usedWidth, usedHeight);
+                std::filesystem::path(assetPath).filename().string().c_str(), usedWidth,
+                usedHeight);
     return true;
 }
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

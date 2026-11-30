@@ -8,7 +8,9 @@
 
 namespace overloaded::game {
 
-GameSession::GameSession(std::uint32_t seed) : seed_(seed), field_(seed) { restart(); }
+GameSession::GameSession(std::uint32_t seed) : seed_(seed), field_(seed) {
+    restart();
+}
 
 void GameSession::restart() {
     ++runCounter_;
@@ -19,10 +21,12 @@ void GameSession::restart() {
     deathEvent_ = false;
     deathTimer_ = 0.0f;
     flash_ = 0.0f;
-    field_.update(0.0f, 0.0f, 0.0f);  // pre spawn the first obstacles
+    field_.update(0.0f, 0.0f, 0.0f); // pre spawn the first obstacles
 }
 
-float GameSession::difficulty() const { return difficultyForDepth(depth()); }
+float GameSession::difficulty() const {
+    return difficultyForDepth(depth());
+}
 
 float GameSession::speed01() const {
     return utils::saturate((player_.fallSpeed() - 10.0f) / 60.0f);
@@ -45,12 +49,12 @@ void GameSession::die() {
     }
 }
 
-void GameSession::update(float dt, const PlayerInput& input, bool restartRequested) {
+void GameSession::update(float dt, const PlayerInput &input, bool restartRequested) {
     if (state_ == State::Playing) {
         player_.update(dt, input, targetFallSpeed(depth()));
         field_.update(dt, player_.position().y, difficulty());
-        if (field_.collides(player_.previousY(), player_.position().y,
-                            player_.lateralPosition(), config::playerRadius)) {
+        if (field_.collides(player_.previousY(), player_.position().y, player_.lateralPosition(),
+                            config::playerRadius)) {
             die();
         }
         return;
@@ -63,4 +67,4 @@ void GameSession::update(float dt, const PlayerInput& input, bool restartRequest
     if (restartRequested && deathTimer_ > 0.6f) restart();
 }
 
-}  // namespace overloaded::game
+} // namespace overloaded::game

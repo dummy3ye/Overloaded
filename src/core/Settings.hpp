@@ -3,6 +3,8 @@
 #include <filesystem>
 #include <string>
 
+#include "game/RotorCatalog.hpp"
+
 namespace overloaded::core {
 
 // Player facing options, persisted as key=value text in the user data folder.
@@ -16,15 +18,16 @@ struct Settings {
     float cameraMotion = 1.0f;
     bool fullscreen = false;
     bool vsync = true;
+    game::RotorPreferences rotors;
 
-    static Settings parse(const std::string& text);
+    static Settings parse(const std::string &text);
     std::string serialize() const;
 
-    bool load(const std::filesystem::path& path);
-    bool save(const std::filesystem::path& path) const;
+    bool load(const std::filesystem::path &path);
+    bool save(const std::filesystem::path &path) const;
 
     // Keeps every value inside the range the UI offers.
     void clamp();
 };
 
-}  // namespace overloaded::core
+} // namespace overloaded::core

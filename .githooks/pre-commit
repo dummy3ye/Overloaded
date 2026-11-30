@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+set -eu
+
+if ! command -v pre-commit >/dev/null 2>&1; then
+    echo "pre-commit is required; install it before committing." >&2
+    exit 1
+fi
+
+exec pre-commit run --config .pre-commit-config.yaml --hook-stage pre-commit

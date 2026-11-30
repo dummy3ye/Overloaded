@@ -38,9 +38,9 @@ struct AudioState {
 
 namespace {
 
-void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameCount) {
-    auto* state = static_cast<AudioState*>(device->pUserData);
-    auto* out = static_cast<float*>(output);
+void dataCallback(ma_device *device, void *output, const void *, ma_uint32 frameCount) {
+    auto *state = static_cast<AudioState *>(device->pUserData);
+    auto *out = static_cast<float *>(output);
     const float sampleRate = static_cast<float>(device->sampleRate);
     const float target = state->intensity.load(std::memory_order_relaxed);
     const float gain = state->volume.load(std::memory_order_relaxed);
@@ -80,7 +80,7 @@ void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameC
     }
 }
 
-}  // namespace
+} // namespace
 
 AudioEngine::AudioEngine() : state_(std::make_unique<AudioState>()) {
     ma_device_config config = ma_device_config_init(ma_device_type_playback);
@@ -106,7 +106,9 @@ AudioEngine::~AudioEngine() {
     if (state_ && state_->deviceReady) ma_device_uninit(&state_->device);
 }
 
-bool AudioEngine::isActive() const { return state_ && state_->deviceReady; }
+bool AudioEngine::isActive() const {
+    return state_ && state_->deviceReady;
+}
 
 void AudioEngine::setIntensity(float speed01) {
     if (isActive()) state_->intensity.store(utils::saturate(speed01), std::memory_order_relaxed);
@@ -120,21 +122,25 @@ void AudioEngine::playDeath() {
     if (isActive()) state_->deathTrigger.store(true);
 }
 
-}  // namespace overloaded::audio
+} // namespace overloaded::audio
 
-#else  // audio disabled at build time
+#else // audio disabled at build time
 
 namespace overloaded::audio {
 
 struct AudioState {};
 
-AudioEngine::AudioEngine() { OV_LOG_INFO("Audio disabled at build time"); }
+AudioEngine::AudioEngine() {
+    OV_LOG_INFO("Audio disabled at build time");
+}
 AudioEngine::~AudioEngine() = default;
-bool AudioEngine::isActive() const { return false; }
+bool AudioEngine::isActive() const {
+    return false;
+}
 void AudioEngine::setIntensity(float) {}
 void AudioEngine::setVolume(float) {}
 void AudioEngine::playDeath() {}
 
-}  // namespace overloaded::audio
+} // namespace overloaded::audio
 
 #endif

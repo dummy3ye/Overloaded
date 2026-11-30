@@ -5,12 +5,12 @@
 
 namespace overloaded::utils {
 
-void logMessage(LogLevel level, const char* format, ...) {
-    const char* tag = "INFO ";
+void logMessage(LogLevel level, const char *format, ...) {
+    const char *tag = "INFO ";
     if (level == LogLevel::Warn) tag = "WARN ";
     if (level == LogLevel::Error) tag = "ERROR";
 
-    std::FILE* stream = (level == LogLevel::Info) ? stdout : stderr;
+    std::FILE *stream = (level == LogLevel::Info) ? stdout : stderr;
     std::fprintf(stream, "[overloaded %s] ", tag);
 
     va_list args;
@@ -22,4 +22,4 @@ void logMessage(LogLevel level, const char* format, ...) {
     std::fflush(stream);
 }
 
-}  // namespace overloaded::utils
+} // namespace overloaded::utils

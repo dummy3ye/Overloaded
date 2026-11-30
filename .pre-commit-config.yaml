@@ -1,0 +1,22 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+  - repo: local
+    hooks:
+      - id: clang-format
+        name: clang-format
+        entry: clang-format -i
+        language: system
+        types: [c++]
+        exclude: ^vendor/
+      - id: clang-tidy
+        name: clang-tidy
+        entry: clang-tidy --quiet --config-file=.clang-tidy -p build
+        language: system
+        types: [c++]
+        exclude: ^vendor/

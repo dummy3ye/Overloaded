@@ -10,7 +10,7 @@ inline constexpr float playerRadius = 0.30f;
 inline constexpr float lateralMaxSpeed = 11.0f;
 inline constexpr float lateralAcceleration = 70.0f;
 inline constexpr float lateralDrag = 5.0f;
-inline constexpr float maxTilt = 1.2f;  // radians away from straight down
+inline constexpr float maxTilt = 1.2f; // radians away from straight down
 
 // Falling
 inline constexpr float startFallSpeed = 16.0f;
@@ -32,5 +32,7 @@ inline constexpr float spacingHard = 15.0f;
 
 // Rotors
 inline constexpr float rotorThickness = 0.45f;
+// Wedge blades flare from this fraction of their tip width at the hub.
+inline constexpr float wedgeTaper = 0.18f;
 
-}  // namespace overloaded::game::config
+} // namespace overloaded::game::config

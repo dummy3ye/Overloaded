@@ -47,8 +47,10 @@ Useful options:
     -DOVERLOADED_ENABLE_AUDIO=OFF        build without audio
     -DOVERLOADED_BUILD_TESTS=OFF         skip the unit tests
     -DOVERLOADED_WARNINGS_AS_ERRORS=ON   strict warnings
+    -DOVERLOADED_ENABLE_CLANG_TIDY=ON    run clang-tidy during compilation
 
 Run the tests with `ctest --test-dir build --output-on-failure`.
+See `CONTRIBUTING.md` for formatting and static-analysis checks.
 
 ## Build on Windows and macOS
 
@@ -72,6 +74,7 @@ compatible context hint in `src/platform/Window.cpp`.
         renderer/           GL loader, shaders, meshes, framebuffers, HUD, pipeline
         audio/              procedural wind and death thump (miniaudio)
         utils/              logging, math, RNG, file and asset paths
+      vendor/               vendored stb_truetype header
       tests/                unit tests for the game logic (ctest)
       tools/                Python helpers: palette generator, source packager
       scripts/              build and run helpers per platform
@@ -79,8 +82,4 @@ compatible context hint in `src/platform/Window.cpp`.
 
 Naming: no kebab-case anywhere. Folders and files are camelCase or PascalCase.
 
-## Status
-
-This first version was written without being compiled or run on a machine with
-a GPU, so expect small compile errors or visual tuning on first build. See
-`docs/Tuning.md` for where to adjust difficulty and look.
+See `docs/Tuning.md` for difficulty and visual tuning points.

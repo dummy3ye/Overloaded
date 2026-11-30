@@ -12,24 +12,24 @@ namespace overloaded::renderer {
 // Pipeline: HDR scene (black voxel shaft + glowing rotors) -> bright pass ->
 // blur -> composite (bloom, chromatic aberration, speed lines, tonemap) -> HUD.
 class Renderer {
-public:
+  public:
     Renderer(int width, int height);
     ~Renderer();
 
-    Renderer(const Renderer&) = delete;
-    Renderer& operator=(const Renderer&) = delete;
+    Renderer(const Renderer &) = delete;
+    Renderer &operator=(const Renderer &) = delete;
 
     void resize(int width, int height);
-    void render(const RenderScene& scene);
+    void render(const RenderScene &scene);
 
-private:
-    void renderScenePass(const RenderScene& scene);
+  private:
+    void renderScenePass(const RenderScene &scene);
     void renderBloom();
-    void renderComposite(const RenderScene& scene);
-    void renderHud(const RenderScene& scene);
+    void renderComposite(const RenderScene &scene);
+    void renderHud(const RenderScene &scene);
 
-    void drawBlade(const Shader& shader, const glm::mat4& model, const glm::vec3& color,
-                   float stripe, bool cylinder) const;
+    void drawBlade(const Shader &shader, const glm::mat4 &model, const glm::vec3 &color,
+                   float stripe, bool cylinder, bool wedge = false) const;
     void drawFullscreenTriangle() const;
     static void bindTexture(int unit, GLuint texture);
 
@@ -44,6 +44,7 @@ private:
 
     Mesh cube_;
     Mesh cylinder_;
+    Mesh wedgeBlade_;
     Mesh tube_;
     Font bodyFont_;
     Font boldFont_;
@@ -55,4 +56,4 @@ private:
     GLuint emptyVao_ = 0;
 };
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer

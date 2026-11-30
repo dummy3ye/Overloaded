@@ -8,6 +8,7 @@
 
 #include "game/GameConfig.hpp"
 #include "renderer/MeshFactory.hpp"
+#include "renderer/RotorTransform.hpp"
 #include "utils/Logger.hpp"
 #include "utils/MathUtils.hpp"
 
@@ -24,22 +25,21 @@ constexpr float voxelColumnsPerFace = 2.0f;
 
 struct LightCandidate {
     float distance;
-    glm::vec4 position;  // xyz world position, w rotor angle
-    glm::vec4 color;     // rgb color, w arm count
+    glm::vec4 position; // xyz world position, w rotor angle
+    glm::vec4 color;    // rgb color, w arm count
 };
 
-}  // namespace
+} // namespace
 
 Renderer::Renderer(int width, int height)
-    : width_(std::max(1, width)),
-      height_(std::max(1, height)),
+    : width_(std::max(1, width)), height_(std::max(1, height)),
       tunnelShader_("shaders/tunnelVoxel.vert", "shaders/tunnelVoxel.frag"),
       bladeShader_("shaders/blade.vert", "shaders/blade.frag"),
       brightShader_("shaders/fullscreen.vert", "shaders/bloomBright.frag"),
       blurShader_("shaders/fullscreen.vert", "shaders/bloomBlur.frag"),
       compositeShader_("shaders/fullscreen.vert", "shaders/composite.frag"),
-      cube_(meshFactory::createCube()),
-      cylinder_(meshFactory::createCylinder(32)),
+      cube_(meshFactory::createCube()), cylinder_(meshFactory::createCylinder(32)),
+      wedgeBlade_(meshFactory::createWedgeBlade(game::config::wedgeTaper)),
       tube_(meshFactory::createTube(game::config::tunnelRadius, tubeHeight, tubeSides)) {
     glGenVertexArrays(1, &emptyVao_);
     resize(width_, height_);
@@ -51,8 +51,8 @@ Renderer::Renderer(int width, int height)
         OV_LOG_ERROR("Menu text will not draw without the bold font");
     }
 
-    OV_LOG_INFO("OpenGL %s on %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)),
-                reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
+    OV_LOG_INFO("OpenGL %s on %s", reinterpret_cast<const char *>(glGetString(GL_VERSION)),
+                reinterpret_cast<const char *>(glGetString(GL_RENDERER)));
 }
 
 Renderer::~Renderer() {
@@ -67,7 +67,7 @@ void Renderer::resize(int width, int height) {
     bloomB_.create(std::max(1, width_ / 2), std::max(1, height_ / 2), false);
 }
 
-void Renderer::render(const RenderScene& scene) {
+void Renderer::render(const RenderScene &scene) {
     renderScenePass(scene);
     renderBloom();
     renderComposite(scene);
@@ -85,20 +85,22 @@ void Renderer::drawFullscreenTriangle() const {
     glBindVertexArray(0);
 }
 
-void Renderer::drawBlade(const Shader& shader, const glm::mat4& model, const glm::vec3& color,
-                         float stripe, bool cylinder) const {
+void Renderer::drawBlade(const Shader &shader, const glm::mat4 &model, const glm::vec3 &color,
+                         float stripe, bool cylinder, bool wedge) const {
     shader.setMat4("uModel", model);
     shader.setMat3("uNormalMat", glm::mat3(glm::transpose(glm::inverse(model))));
     shader.setVec3("uColor", color);
     shader.setFloat("uStripe", stripe);
     if (cylinder) {
         cylinder_.draw();
+    } else if (wedge) {
+        wedgeBlade_.draw();
     } else {
         cube_.draw();
     }
 }
 
-void Renderer::renderScenePass(const RenderScene& scene) {
+void Renderer::renderScenePass(const RenderScene &scene) {
     sceneBuffer_.bind();
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -112,21 +114,23 @@ void Renderer::renderScenePass(const RenderScene& scene) {
     // The nearest rotors light the black shaft walls with their own color.
     std::vector<LightCandidate> candidates;
     if (scene.obstacles) {
-        for (const game::Obstacle& obstacle : *scene.obstacles) {
+        for (const game::Obstacle &obstacle : *scene.obstacles) {
             if (obstacle.layers.empty() || obstacle.layers.front().arms.empty()) continue;
-            const game::RotorLayer& layer = obstacle.layers.front();
-            candidates.push_back({std::abs(obstacle.y - scene.cameraPosition.y),
-                                  glm::vec4(0.0f, obstacle.y, 0.0f, layer.angle),
-                                  glm::vec4(layer.arms.front().color, static_cast<float>(layer.arms.size()))});
+            const game::RotorLayer &layer = obstacle.layers.front();
+            candidates.push_back(
+                {std::abs(obstacle.y - scene.cameraPosition.y),
+                 glm::vec4(0.0f, obstacle.y, 0.0f, layer.angle),
+                 glm::vec4(layer.arms.front().color, static_cast<float>(layer.arms.size()))});
         }
     }
-    std::sort(candidates.begin(), candidates.end(),
-              [](const LightCandidate& a, const LightCandidate& b) { return a.distance < b.distance; });
+    std::sort(
+        candidates.begin(), candidates.end(),
+        [](const LightCandidate &a, const LightCandidate &b) { return a.distance < b.distance; });
     if (candidates.size() > static_cast<std::size_t>(maxLights)) candidates.resize(maxLights);
 
     std::vector<glm::vec4> lightPositions;
     std::vector<glm::vec4> lightColors;
-    for (const LightCandidate& c : candidates) {
+    for (const LightCandidate &c : candidates) {
         lightPositions.push_back(c.position);
         lightColors.push_back(c.color);
     }
@@ -139,8 +143,10 @@ void Renderer::renderScenePass(const RenderScene& scene) {
     tunnelShader_.setFloat("uCellSize", voxelCellSize);
     tunnelShader_.setFloat("uColumnsPerFace", voxelColumnsPerFace);
     tunnelShader_.setInt("uLightCount", static_cast<int>(lightPositions.size()));
-    tunnelShader_.setVec4Array("uLightPos", lightPositions.data(), static_cast<int>(lightPositions.size()));
-    tunnelShader_.setVec4Array("uLightColor", lightColors.data(), static_cast<int>(lightColors.size()));
+    tunnelShader_.setVec4Array("uLightPos", lightPositions.data(),
+                               static_cast<int>(lightPositions.size()));
+    tunnelShader_.setVec4Array("uLightColor", lightColors.data(),
+                               static_cast<int>(lightColors.size()));
     tube_.draw();
 
     bladeShader_.use();
@@ -149,24 +155,19 @@ void Renderer::renderScenePass(const RenderScene& scene) {
     bladeShader_.setFloat("uTime", scene.time);
 
     if (scene.obstacles) {
-        for (const game::Obstacle& obstacle : *scene.obstacles) {
-            for (const game::RotorLayer& layer : obstacle.layers) {
+        for (const game::Obstacle &obstacle : *scene.obstacles) {
+            for (const game::RotorLayer &layer : obstacle.layers) {
                 const glm::vec3 hubPosition(layer.hub.x, obstacle.y + layer.yOffset, layer.hub.y);
 
-                for (const game::RotorArm& arm : layer.arms) {
-                    const float phi = layer.angle + arm.angleOffset;
-                    // glm rotates right handed around +y, our 2D angle runs the other way.
-                    glm::mat4 model = glm::translate(glm::mat4(1.0f), hubPosition);
-                    model = glm::rotate(model, -phi, glm::vec3(0.0f, 1.0f, 0.0f));
-                    model = glm::translate(model, glm::vec3((arm.innerRadius + arm.outerRadius) * 0.5f, 0.0f, 0.0f));
-                    model = glm::scale(model, glm::vec3(arm.outerRadius - arm.innerRadius,
-                                                        layer.thickness, arm.halfWidth * 2.0f));
-                    drawBlade(bladeShader_, model, arm.color, 1.0f, false);
+                for (const game::RotorArm &arm : layer.arms) {
+                    const glm::mat4 model = rotorArmModelMatrix(hubPosition, layer, arm);
+                    drawBlade(bladeShader_, model, arm.color, 1.0f, false, arm.wedge);
                 }
 
                 glm::mat4 hubModel = glm::translate(glm::mat4(1.0f), hubPosition);
-                hubModel = glm::scale(hubModel, glm::vec3(layer.hubRadius * 2.0f, layer.thickness * 1.3f,
-                                                          layer.hubRadius * 2.0f));
+                hubModel =
+                    glm::scale(hubModel, glm::vec3(layer.hubRadius * 2.0f, layer.thickness * 1.3f,
+                                                   layer.hubRadius * 2.0f));
                 drawBlade(bladeShader_, hubModel, layer.hubColor * 1.15f, 0.0f, true);
             }
         }
@@ -184,7 +185,8 @@ void Renderer::renderBloom() {
 
     blurShader_.use();
     blurShader_.setInt("uImage", 0);
-    const glm::vec2 texel(1.0f / static_cast<float>(bloomA_.width()), 1.0f / static_cast<float>(bloomA_.height()));
+    const glm::vec2 texel(1.0f / static_cast<float>(bloomA_.width()),
+                          1.0f / static_cast<float>(bloomA_.height()));
     for (int i = 0; i < bloomPasses; ++i) {
         bloomB_.bind();
         bindTexture(0, bloomA_.colorTexture());
@@ -198,7 +200,7 @@ void Renderer::renderBloom() {
     }
 }
 
-void Renderer::renderComposite(const RenderScene& scene) {
+void Renderer::renderComposite(const RenderScene &scene) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, width_, height_);
     glDisable(GL_DEPTH_TEST);
@@ -215,7 +217,7 @@ void Renderer::renderComposite(const RenderScene& scene) {
     drawFullscreenTriangle();
 }
 
-void Renderer::renderHud(const RenderScene& scene) {
+void Renderer::renderHud(const RenderScene &scene) {
     const auto w = static_cast<float>(width_);
     const auto h = static_cast<float>(height_);
     const float margin = h * 0.04f;
@@ -228,11 +230,15 @@ void Renderer::renderHud(const RenderScene& scene) {
         const float barWidth = std::max(4.0f, w * 0.004f);
         const float barMax = h * 0.5f;
         const float barHeight = barMax * scene.speed01;
-        hud_.rect(w - margin - barWidth, h - margin - barMax, barWidth, barMax, glm::vec4(1.0f, 1.0f, 1.0f, 0.10f));
+        hud_.rect(w - margin - barWidth, h - margin - barMax, barWidth, barMax,
+                  glm::vec4(1.0f, 1.0f, 1.0f, 0.10f));
         hud_.rect(w - margin - barWidth, h - margin - barHeight, barWidth, barHeight,
-                  glm::vec4(glm::mix(glm::vec3(0.0f, 0.9f, 1.0f), glm::vec3(1.0f, 0.15f, 0.6f), scene.speed01), 0.9f));
+                  glm::vec4(glm::mix(glm::vec3(0.0f, 0.9f, 1.0f), glm::vec3(1.0f, 0.15f, 0.6f),
+                                     scene.speed01),
+                            0.9f));
 
-        hud_.number(scene.depthMeters, margin, margin, digitHeight, glm::vec4(1.0f, 1.0f, 1.0f, 0.95f));
+        hud_.number(scene.depthMeters, margin, margin, digitHeight,
+                    glm::vec4(1.0f, 1.0f, 1.0f, 0.95f));
         hud_.number(scene.bestMeters, margin, margin + digitHeight * 1.5f, digitHeight * 0.45f,
                     glm::vec4(1.0f, 1.0f, 1.0f, 0.40f));
     }
@@ -241,4 +247,4 @@ void Renderer::renderHud(const RenderScene& scene) {
     hud_.end();
 }
 
-}  // namespace overloaded::renderer
+} // namespace overloaded::renderer
