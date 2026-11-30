@@ -1,0 +1,58 @@
+version: '3'
+
+vars:
+  BUILD_DIR: build
+
+tasks:
+  default:
+    desc: Build the Overloaded executable
+    cmds:
+      - task: build
+
+  configure:
+    desc: Configure CMake build directory
+    cmds:
+      - cmake -S . -B {{.BUILD_DIR}} -DCMAKE_BUILD_TYPE=Release
+    sources:
+      - CMakeLists.txt
+      - cmake/**/*.cmake
+    generates:
+      - '{{.BUILD_DIR}}/CMakeCache.txt'
+
+  build:
+    desc: Compile project binaries
+    deps: [configure]
+    cmds:
+      - cmake --build {{.BUILD_DIR}} --parallel
+
+  run:
+    desc: Run Overloaded
+    deps: [build]
+    cmds:
+      - ./scripts/runLinux.sh
+
+  test:
+    desc: Run unit test suite
+    deps: [build]
+    cmds:
+      - ctest --test-dir {{.BUILD_DIR}} --output-on-failure
+
+  clean:
+    desc: Clean build outputs
+    cmds:
+      - rm -rf {{.BUILD_DIR}}
+
+  format:
+    desc: Check C++ code formatting with clang-format
+    cmds:
+      - ./scripts/checkFormat.sh
+
+  format-fix:
+    desc: Auto-format all C++ source files
+    cmds:
+      - find src tests -type f \( -name '*.cpp' -o -name '*.hpp' -o -name '*.h' \) -exec clang-format -i {} +
+
+  palette:
+    desc: Regenerate rotor color palette header
+    cmds:
+      - python3 tools/generatePalette.py

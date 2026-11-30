@@ -22,6 +22,7 @@ cmake_install.cmake
 # Editor and OS noise
 .vscode/
 .idea/
+.task/
 *.swp
 *~
 .DS_Store

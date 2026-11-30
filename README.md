@@ -139,5 +139,5 @@ Dev Container).
 
 ## License
 
-Code: see the repository. Fonts (`assets/fonts/`) are Chakra Petch Regular and
+Code: [MIT License](LICENSE). Fonts (`assets/fonts/`) are Chakra Petch Regular and
 Chakra Petch Bold, licensed under the SIL Open Font License (`assets/fonts/OFL.txt`).

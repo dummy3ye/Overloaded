@@ -1,0 +1,6 @@
+# Task configuration file
+# See https://taskfile.dev/usage/#global-configuration
+
+output: interleaved
+color: auto
+silent: false
