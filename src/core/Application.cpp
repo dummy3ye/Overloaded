@@ -909,7 +909,7 @@ void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale
     ui.texts.push_back(makeText(titleStr, x + titleJitterX, titleY + titleJitterY, titleSize,
                                 uiWhite, renderer::TextAlign::Left, true, titleGlow, 1.5f * scale));
 
-    // 2. Animated Selection Menu Items
+    // 2. Selection Menu Items
     const std::string items[3] = {"PLAY", "SETTINGS", "QUIT"};
     const float itemSize = 30.0f * scale;
     const float firstY = h * 0.43f;
@@ -919,54 +919,32 @@ void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale
         const float y = firstY + static_cast<float>(i) * rowHeight;
 
         if (active) {
-            const float pulse = 0.5f + 0.5f * std::sin(time_ * 6.0f);
-            const float barH = itemSize * (0.65f + 0.20f * pulse);
+            const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
+            const float barH = itemSize * (0.68f + 0.12f * pulse);
             const float barY = y + (itemSize - barH) * 0.5f;
 
-            // Primary accent bar
-            ui.rects.push_back({x - 22.0f * scale, barY, 4.0f * scale, barH,
+            // Sleek vertical accent indicator
+            ui.rects.push_back({x - 18.0f * scale, barY, 3.5f * scale, barH,
                                 glm::vec4(glm::vec3(uiAccent), 0.95f)});
-            // Secondary pink glow bar
-            ui.rects.push_back({x - 25.0f * scale, barY - 1.0f * scale, 1.5f * scale,
-                                barH + 2.0f * scale, glm::vec4(glm::vec3(uiPink), 0.60f * pulse)});
 
-            // Background highlight band behind active item
-            const float bandAlpha = 0.04f + 0.03f * pulse;
-            ui.rects.push_back({x - 28.0f * scale, y - 8.0f * scale, 360.0f * scale,
-                                itemSize + 16.0f * scale,
-                                glm::vec4(glm::vec3(uiAccent), bandAlpha)});
-
-            std::string label = items[i];
+            const std::string &label = items[i];
             float itemJitter = 0.0f;
             if (isGlitching) {
-                itemJitter = std::sin(time_ * 90.0f + static_cast<float>(i) * 2.0f) * 3.0f *
+                itemJitter = std::sin(time_ * 90.0f + static_cast<float>(i) * 2.0f) * 2.5f *
                              intensity * scale;
-                // Chromatic split on selected item text
-                ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter - 2.5f * scale, y,
+                // Chromatic split shadow on active item during glitch
+                ui.texts.push_back(makeText(label, x + 8.0f * scale + itemJitter - 2.0f * scale, y,
                                             itemSize, glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
                                             renderer::TextAlign::Left, true, 0.5f));
-                ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter + 2.5f * scale, y,
+                ui.texts.push_back(makeText(label, x + 8.0f * scale + itemJitter + 2.0f * scale, y,
                                             itemSize, glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
                                             renderer::TextAlign::Left, true, 0.5f));
             }
 
-            // Blinking cursor
-            const bool cursorBlink = std::fmod(time_ * 2.8f, 1.0f) < 0.65f;
-            if (cursorBlink) {
-                label += " _";
-            }
-
-            const float activeGlow = 0.55f + 0.30f * pulse;
-            ui.texts.push_back(makeText(label, x + 10.0f * scale + itemJitter, y, itemSize,
-                                        uiAccent, renderer::TextAlign::Left, true, activeGlow,
-                                        0.5f * scale));
+            const float activeGlow = 0.50f + 0.20f * pulse;
+            ui.texts.push_back(makeText(label, x + 8.0f * scale + itemJitter, y, itemSize, uiAccent,
+                                        renderer::TextAlign::Left, true, activeGlow, 0.5f * scale));
         } else {
-            // Inactive items get a subtle chromatic micro-drift
-            const float microDrift =
-                std::sin(time_ * 1.5f + static_cast<float>(i) * 1.1f) * 0.5f * scale;
-            ui.texts.push_back(makeText(items[i], x + microDrift, y, itemSize,
-                                        glm::vec4(0.0f, 0.80f, 1.00f, 0.06f),
-                                        renderer::TextAlign::Left, false, 0.0f));
             ui.texts.push_back(
                 makeText(items[i], x, y, itemSize, uiDim, renderer::TextAlign::Left, false, 0.0f));
         }
@@ -1063,14 +1041,7 @@ void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float s
     ui.texts.push_back(makeText(titleStr, cx + titleJX, titleY + titleJY, titleSize, uiWhite,
                                 renderer::TextAlign::Center, true, titleGlow, 4.0f * scale));
 
-    // Decorative line under the title
-    const float lineW = 120.0f * scale;
-    const float lineY = titleY + titleSize + 10.0f * scale;
-    const float linePulse = 0.4f + 0.3f * std::sin(time_ * 4.0f);
-    ui.rects.push_back(
-        {cx - lineW * 0.5f, lineY, lineW, 1.5f * scale, glm::vec4(glm::vec3(uiAccent), linePulse)});
-
-    // --- Menu items with animated selection ---
+    // --- Menu items ---
     const std::string items[3] = {"START RUN", "CUSTOMIZE", "BACK"};
     const float itemSize = 25.0f * scale;
     const float firstY = h * 0.46f;
@@ -1082,28 +1053,8 @@ void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float s
         const float y = firstY + static_cast<float>(i) * rowHeight;
 
         if (active) {
-            const float pulse = 0.5f + 0.5f * std::sin(time_ * 6.0f);
-
-            // Background highlight band
-            const float bandAlpha = 0.04f + 0.03f * pulse;
-            ui.rects.push_back({cx - bandWidth * 0.5f, y - 8.0f * scale, bandWidth,
-                                itemSize + 16.0f * scale,
-                                glm::vec4(glm::vec3(uiAccent), bandAlpha)});
-
-            // Accent underline that pulses
-            const float ulW = 160.0f * scale;
-            ui.rects.push_back({cx - ulW * 0.5f, y + itemSize + 4.0f * scale, ulW, 2.0f * scale,
-                                glm::vec4(glm::vec3(uiAccent), 0.60f + 0.30f * pulse)});
-
-            // Side bracket bars
-            const float bracketH = itemSize * (0.5f + 0.25f * pulse);
-            const float bracketY = y + (itemSize - bracketH) * 0.5f;
-            ui.rects.push_back({cx - bandWidth * 0.5f + 8.0f * scale, bracketY, 3.0f * scale,
-                                bracketH, glm::vec4(glm::vec3(uiAccent), 0.80f)});
-            ui.rects.push_back({cx + bandWidth * 0.5f - 11.0f * scale, bracketY, 3.0f * scale,
-                                bracketH, glm::vec4(glm::vec3(uiAccent), 0.80f)});
-
-            std::string label = items[i];
+            const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
+            const std::string &label = items[i];
             float itemJitter = 0.0f;
 
             if (isGlitching) {
@@ -1117,22 +1068,10 @@ void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float s
                                             renderer::TextAlign::Center, true, 0.4f));
             }
 
-            // Blinking cursor
-            const bool cursorBlink = std::fmod(time_ * 2.8f, 1.0f) < 0.65f;
-            if (cursorBlink) {
-                label += " _";
-            }
-
-            const float activeGlow = 0.50f + 0.30f * pulse;
+            const float activeGlow = 0.50f + 0.18f * pulse;
             ui.texts.push_back(makeText(label, cx + itemJitter, y, itemSize, uiAccent,
-                                        renderer::TextAlign::Center, true, activeGlow));
+                                        renderer::TextAlign::Center, true, activeGlow, 0.0f, true));
         } else {
-            // Inactive items: subtle chromatic micro-drift
-            const float microDrift =
-                std::sin(time_ * 1.4f + static_cast<float>(i) * 1.3f) * 0.5f * scale;
-            ui.texts.push_back(makeText(items[i], cx + microDrift, y, itemSize,
-                                        glm::vec4(0.0f, 0.80f, 1.00f, 0.05f),
-                                        renderer::TextAlign::Center, false, 0.0f));
             ui.texts.push_back(makeText(items[i], cx, y, itemSize, uiDim,
                                         renderer::TextAlign::Center, false, 0.0f));
         }
