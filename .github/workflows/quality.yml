@@ -1,0 +1,26 @@
+name: Code quality
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  clang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y clang-format clang-tidy libgl1-mesa-dev libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
+      - name: Configure
+        run: cmake -S . -B build -DOVERLOADED_ENABLE_CLANG_TIDY=ON -DGLFW_BUILD_WAYLAND=OFF
+      - name: Build and analyze
+        run: cmake --build build --parallel 2
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+      - name: Check formatting
+        run: bash scripts/checkFormat.sh

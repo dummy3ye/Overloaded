@@ -1,4 +1,8 @@
 function(overloadedEnableWarnings target)
+    if(WIN32)
+        target_compile_definitions(${target} PRIVATE NOMINMAX)
+    endif()
+
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
         if(OVERLOADED_WARNINGS_AS_ERRORS)

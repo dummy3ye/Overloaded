@@ -20,15 +20,12 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y clang-format clang-tidy libgl1-mesa-dev libasound2-dev xorg-dev
+          sudo apt-get install --no-install-recommends -y libgl1-mesa-dev libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev
       - name: Configure
         run: >
           cmake -S . -B build
-          -DOVERLOADED_ENABLE_CLANG_TIDY=${{ matrix.os == 'ubuntu-latest' }}
+          -DGLFW_BUILD_WAYLAND=OFF
       - name: Build
         run: cmake --build build --config Release --parallel 2
       - name: Test
         run: ctest --test-dir build --build-config Release --output-on-failure
-      - name: Check formatting
-        if: runner.os == 'Linux'
-        run: bash scripts/checkFormat.sh
