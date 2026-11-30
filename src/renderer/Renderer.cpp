@@ -164,11 +164,13 @@ void Renderer::renderScenePass(const RenderScene &scene) {
                     drawBlade(bladeShader_, model, arm.color, 1.0f, false, arm.wedge);
                 }
 
-                glm::mat4 hubModel = glm::translate(glm::mat4(1.0f), hubPosition);
-                hubModel =
-                    glm::scale(hubModel, glm::vec3(layer.hubRadius * 2.0f, layer.thickness * 1.3f,
-                                                   layer.hubRadius * 2.0f));
-                drawBlade(bladeShader_, hubModel, layer.hubColor * 1.15f, 0.0f, true);
+                if (layer.hubRadius > 0.0f) {
+                    glm::mat4 hubModel = glm::translate(glm::mat4(1.0f), hubPosition);
+                    hubModel = glm::scale(hubModel,
+                                          glm::vec3(layer.hubRadius * 2.0f, layer.thickness * 1.3f,
+                                                    layer.hubRadius * 2.0f));
+                    drawBlade(bladeShader_, hubModel, layer.hubColor * 1.15f, 0.0f, true);
+                }
             }
         }
     }

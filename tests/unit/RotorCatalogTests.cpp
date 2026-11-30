@@ -128,6 +128,18 @@ OV_TEST(singleWindowGateDoesNotBlockItsOpenCenter) {
     OV_CHECK(layerIntersects(obstacle.layers.front(), {-2.0f, 0.0f}, 0.3f));
 }
 
+OV_TEST(gateAndRotorComboAllowsCenterPassage) {
+    overloaded::utils::Random rng(17);
+    // Gate + Rotor Combo is concrete variant 6
+    const Obstacle obstacle =
+        ObstacleFactory::createFamily(RotorFamily::Grid, rng, -10.0f, 0.2f, 6);
+    OV_CHECK(obstacle.layers.size() == 2);
+    // Neither the bulkhead nor the perimeter ring rotor blocks the central eye (0, 0)
+    for (const RotorLayer &layer : obstacle.layers) {
+        OV_CHECK(!layerIntersects(layer, {0.0f, 0.0f}, 0.30f));
+    }
+}
+
 OV_TEST(preferencesResetToDefaultsWorks) {
     RotorPreferences prefs;
     prefs.defaultEnabled = false;

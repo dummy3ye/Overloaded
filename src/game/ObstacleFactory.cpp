@@ -229,20 +229,29 @@ Obstacle createGridFamily(utils::Random &rng, float y, float difficulty, int var
         obstacle.layers.push_back(layer);
         break;
     }
-    default: { // gate and rotor
-        RotorLayer gate = makeBulkhead(rng, primary, secondary, 1.75f, 2.10f, 0.0f, 0.0f);
+    default: { // gate and rotor combo (eye of the storm)
+        const float windowHalfX = 1.90f;
+        const float windowHalfZ = 2.20f;
+        RotorLayer gate =
+            makeBulkhead(rng, primary, secondary, windowHalfX, windowHalfZ, 0.0f, 0.0f);
         obstacle.layers.push_back(gate);
 
-        RotorLayer rotor = makeRotor({0.0f, 0.0f}, -2.65f);
+        // Hollow ring turbine: inner radius matches the bulkhead window so
+        // diving cleanly through the center puts the player safely inside the
+        // "eye" of the spinning perimeter blades without getting caught in the hub.
+        RotorLayer rotor = makeRotor({0.0f, 0.0f}, -3.40f);
+        rotor.hubRadius = 0.0f;
         rotor.angle = rng.range(0.0f, utils::twoPi);
         rotor.hubColor = secondary;
-        const int arms = rng.rangeInt(2, 3);
+
+        const float innerR = 2.05f;
+        const int arms = rng.rangeInt(3, 4);
         for (int i = 0; i < arms; ++i) {
             const float angle = utils::twoPi * static_cast<float>(i) / static_cast<float>(arms);
             rotor.arms.push_back(
-                makeArm(angle, 0.0f, R * 0.97f, 0.42f, (i % 2 == 0) ? primary : secondary));
+                makeArm(angle, innerR, R * 0.98f, 0.38f, (i % 2 == 0) ? primary : secondary));
         }
-        applySpin(rotor, rng, difficulty, direction, baseSpeed * 1.2f);
+        applySpin(rotor, rng, difficulty, direction, baseSpeed * 0.95f);
         obstacle.layers.push_back(rotor);
         break;
     }
