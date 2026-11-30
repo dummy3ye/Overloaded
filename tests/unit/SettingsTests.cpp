@@ -36,6 +36,7 @@ OV_TEST(settingsRoundTripThroughText) {
     original.rotors.defaultVariant = 3;
     original.rotors.wedgeVariant = 4;
     original.rotors.gridVariant = 5;
+    original.rotors.theme = overloaded::game::PaletteTheme::Cyberpunk;
 
     const Settings restored = Settings::parse(original.serialize());
     OV_CHECK(nearly(restored.mouseSensitivity, original.mouseSensitivity));
@@ -49,6 +50,7 @@ OV_TEST(settingsRoundTripThroughText) {
     OV_CHECK(restored.rotors.defaultVariant == original.rotors.defaultVariant);
     OV_CHECK(restored.rotors.wedgeVariant == original.rotors.wedgeVariant);
     OV_CHECK(restored.rotors.gridVariant == original.rotors.gridVariant);
+    OV_CHECK(restored.rotors.theme == original.rotors.theme);
 }
 
 OV_TEST(settingsIgnoreUnknownAndMalformedLines) {

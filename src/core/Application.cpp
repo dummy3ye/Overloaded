@@ -159,13 +159,23 @@ void Application::refreshCustomizePreview() {
     } else if (customizeIndex_ == 2) {
         family = game::RotorFamily::Grid;
         variant = settings_.rotors.gridVariant;
+    } else if (customizeIndex_ >= 3) {
+        if (settings_.rotors.wedgeEnabled && !settings_.rotors.defaultEnabled) {
+            family = game::RotorFamily::Wedge;
+            variant = settings_.rotors.wedgeVariant;
+        } else if (settings_.rotors.gridEnabled && !settings_.rotors.defaultEnabled &&
+                   !settings_.rotors.wedgeEnabled) {
+            family = game::RotorFamily::Grid;
+            variant = settings_.rotors.gridVariant;
+        }
     }
 
     utils::Random rng(0xC0570u + static_cast<std::uint32_t>(family) * 31u +
-                      static_cast<std::uint32_t>(variant));
+                      static_cast<std::uint32_t>(variant) * 7u +
+                      static_cast<std::uint32_t>(settings_.rotors.theme) * 13u);
     previewObstacles_.clear();
-    previewObstacles_.push_back(
-        game::ObstacleFactory::createFamily(family, rng, 0.0f, 0.2f, variant));
+    previewObstacles_.push_back(game::ObstacleFactory::createFamily(
+        family, rng, 0.0f, 0.2f, variant, settings_.rotors.theme));
 }
 
 bool Application::confirmPressed() {
@@ -318,7 +328,7 @@ void Application::updatePlayMenu(float dt) {
 
 void Application::updateCustomize(float dt) {
     using platform::Key;
-    constexpr int itemCount = 4;
+    constexpr int itemCount = 6;
     platform::Input &input = window_.input();
     backdrop_.update(dt);
     customizeMessageTimer_ = std::max(0.0f, customizeMessageTimer_ - dt);
@@ -334,10 +344,8 @@ void Application::updateCustomize(float dt) {
     const int previousIndex = customizeIndex_;
     navigate(customizeIndex_, itemCount);
     const int hover = hoveredItem();
-    if (hover >= 0) customizeIndex_ = hover;
+    if (hover >= 0 && hover < itemCount) customizeIndex_ = hover;
     const int click = clickedItem();
-    if (click >= 0) customizeIndex_ = click;
-    if (customizeIndex_ != previousIndex) refreshCustomizePreview();
 
     const bool pressedLeft = input.wasPressed(Key::Left) || input.wasPressed(Key::A);
     const bool pressedRight = input.wasPressed(Key::Right) || input.wasPressed(Key::D);
@@ -362,46 +370,104 @@ void Application::updateCustomize(float dt) {
 
     bool toggleRequested = confirmPressed();
     bool cycleRequested = left || right;
-    if (click >= 0 && customizeIndex_ < 3) {
-        if (const HitArea *area = hitArea(click)) {
-            const float relativeX = (pointer_.x - area->x) / area->width;
-            const float relativeY = (pointer_.y - area->y) / area->height;
-            const bool variantClicked = relativeY >= 0.35f && relativeY <= 0.85f;
-            if (variantClicked) {
-                left = relativeX < 0.5f;
-                right = !left;
-                cycleRequested = true;
-                toggleRequested = false;
-            } else {
-                cycleRequested = false;
-                toggleRequested = true;
-            }
-        }
-    }
-
-    if (customizeIndex_ == 3 && (toggleRequested || click >= 0)) {
-        setScreen(Screen::PlayMenu);
-        return;
-    }
-
     bool changed = false;
-    const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
-                                          game::RotorFamily::Grid};
-    if (customizeIndex_ < 3 && cycleRequested) {
-        settings_.rotors.cycleVariant(families[customizeIndex_], left ? -1 : 1);
+
+    // Handle discrete button clicks
+    if (click == 10) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Default, -1);
+        customizeIndex_ = 0;
         changed = true;
-    } else if (customizeIndex_ < 3 && toggleRequested) {
-        if (!settings_.rotors.toggleFamily(families[customizeIndex_])) {
+    } else if (click == 11) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Default, 1);
+        customizeIndex_ = 0;
+        changed = true;
+    } else if (click == 12) {
+        customizeIndex_ = 0;
+        if (!settings_.rotors.toggleFamily(game::RotorFamily::Default)) {
             customizeMessage_ = "AT LEAST ONE ROTOR FAMILY MUST STAY ENABLED";
             customizeMessageTimer_ = 2.5f;
         } else {
             changed = true;
         }
+    } else if (click == 20) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Wedge, -1);
+        customizeIndex_ = 1;
+        changed = true;
+    } else if (click == 21) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Wedge, 1);
+        customizeIndex_ = 1;
+        changed = true;
+    } else if (click == 22) {
+        customizeIndex_ = 1;
+        if (!settings_.rotors.toggleFamily(game::RotorFamily::Wedge)) {
+            customizeMessage_ = "AT LEAST ONE ROTOR FAMILY MUST STAY ENABLED";
+            customizeMessageTimer_ = 2.5f;
+        } else {
+            changed = true;
+        }
+    } else if (click == 30) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Grid, -1);
+        customizeIndex_ = 2;
+        changed = true;
+    } else if (click == 31) {
+        settings_.rotors.cycleVariant(game::RotorFamily::Grid, 1);
+        customizeIndex_ = 2;
+        changed = true;
+    } else if (click == 32) {
+        customizeIndex_ = 2;
+        if (!settings_.rotors.toggleFamily(game::RotorFamily::Grid)) {
+            customizeMessage_ = "AT LEAST ONE ROTOR FAMILY MUST STAY ENABLED";
+            customizeMessageTimer_ = 2.5f;
+        } else {
+            changed = true;
+        }
+    } else if (click == 40) {
+        settings_.rotors.cycleTheme(-1);
+        customizeIndex_ = 3;
+        changed = true;
+    } else if (click == 41) {
+        settings_.rotors.cycleTheme(1);
+        customizeIndex_ = 3;
+        changed = true;
+    } else if (click == 4 || (customizeIndex_ == 4 && (toggleRequested || click == 4))) {
+        settings_.rotors.resetToDefaults();
+        customizeIndex_ = 4;
+        customizeMessage_ = "CUSTOMIZATION RESET TO DEFAULTS";
+        customizeMessageTimer_ = 2.0f;
+        changed = true;
+    } else if (click == 5 || (customizeIndex_ == 5 && toggleRequested)) {
+        setScreen(Screen::PlayMenu);
+        return;
+    } else if (click >= 0 && click < itemCount) {
+        customizeIndex_ = click;
     }
+
+    // Handle keyboard navigation actions
+    const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
+                                          game::RotorFamily::Grid};
+    if (customizeIndex_ < 3) {
+        if (cycleRequested) {
+            settings_.rotors.cycleVariant(families[customizeIndex_], left ? -1 : 1);
+            changed = true;
+        } else if (toggleRequested) {
+            if (!settings_.rotors.toggleFamily(families[customizeIndex_])) {
+                customizeMessage_ = "AT LEAST ONE ROTOR FAMILY MUST STAY ENABLED";
+                customizeMessageTimer_ = 2.5f;
+            } else {
+                changed = true;
+            }
+        }
+    } else if (customizeIndex_ == 3) {
+        if (cycleRequested || toggleRequested) {
+            settings_.rotors.cycleTheme(left ? -1 : 1);
+            changed = true;
+        }
+    }
+
+    if (customizeIndex_ != previousIndex || changed) refreshCustomizePreview();
 
     if (changed) {
         settings_.clamp();
-        refreshCustomizePreview();
         saveSettings();
     }
 }
@@ -637,7 +703,9 @@ renderer::RenderScene Application::buildScene(float dt) {
         obstacles = &backdrop_.obstacles();
         speed01 = 0.18f;
         if (screen_ == Screen::Customize) {
-            if (!previewObstacles_.empty()) previewObstacles_.front().y = position.y - 14.0f;
+            const glm::vec3 rightDir(std::cos(yaw), 0.0f, std::sin(yaw));
+            position -= rightDir * 3.3f;
+            if (!previewObstacles_.empty()) previewObstacles_.front().y = position.y - 12.0f;
             obstacles = &previewObstacles_;
         }
     }
@@ -770,17 +838,18 @@ void Application::buildCustomize(renderer::UiFrame &ui, float w, float h, float 
     ui.rects.push_back({0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.16f)});
 
     const float panelX = 22.0f * scale;
-    const float panelY = h * 0.09f;
-    const float panelWidth = std::min(w * 0.58f, 650.0f * scale);
-    const float panelHeight = h * 0.83f;
+    const float panelY = h * 0.06f;
+    const float panelWidth = std::min(w * 0.46f, 500.0f * scale);
+    const float panelHeight = h * 0.88f;
     ui.rects.push_back({panelX, panelY, panelWidth, panelHeight, panelFill});
     ui.rects.push_back(
         {panelX, panelY, panelWidth, 2.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.62f)});
-    ui.texts.push_back(makeText("CUSTOMIZE ROTORS", panelX + 24.0f * scale, panelY + 28.0f * scale,
-                                28.0f * scale, uiWhite, renderer::TextAlign::Left, true, 0.28f,
+
+    ui.texts.push_back(makeText("CUSTOMIZE", panelX + 24.0f * scale, panelY + 26.0f * scale,
+                                26.0f * scale, uiWhite, renderer::TextAlign::Left, true, 0.28f,
                                 1.4f * scale));
-    ui.texts.push_back(makeText("CHOOSE FAMILIES AND VARIANTS", panelX + 24.0f * scale,
-                                panelY + 57.0f * scale, 11.0f * scale, uiDim,
+    ui.texts.push_back(makeText("FAMILIES, VARIANTS & PALETTE THEME", panelX + 24.0f * scale,
+                                panelY + 52.0f * scale, 10.5f * scale, uiDim,
                                 renderer::TextAlign::Left, false, 0.0f, 1.1f * scale));
 
     const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
@@ -791,53 +860,148 @@ void Application::buildCustomize(renderer::UiFrame &ui, float w, float h, float 
     const bool enabled[] = {settings_.rotors.defaultEnabled, settings_.rotors.wedgeEnabled,
                             settings_.rotors.gridEnabled};
 
-    const float firstY = panelY + 100.0f * scale;
-    const float cardHeight = 108.0f * scale;
+    const float firstY = panelY + 84.0f * scale;
+    const float cardHeight = 84.0f * scale;
+
+    // 1. Rotor Family Cards
     for (int i = 0; i < 3; ++i) {
         const bool active = i == customizeIndex_;
         const float y = firstY + static_cast<float>(i) * cardHeight;
         if (active) {
             ui.rects.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
-                                98.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.08f)});
+                                78.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.08f)});
         }
         const glm::vec4 color = active ? uiAccent : uiDim;
-        ui.texts.push_back(makeText(game::familyName(families[i]), panelX + 22.0f * scale,
-                                    y + 4.0f * scale, 15.0f * scale, color,
-                                    renderer::TextAlign::Left, active, active ? 0.25f : 0.0f));
-        ui.texts.push_back(makeText(enabled[i] ? "ENABLED" : "DISABLED",
-                                    panelX + panelWidth - 22.0f * scale, y + 4.0f * scale,
-                                    11.0f * scale, enabled[i] ? uiAccent : uiDim,
-                                    renderer::TextAlign::Right, true));
 
-        const float variantY = y + 36.0f * scale;
-        ui.rects.push_back({panelX + 18.0f * scale, variantY - 5.0f * scale,
-                            panelWidth - 36.0f * scale, 38.0f * scale,
+        // Family Name
+        ui.texts.push_back(makeText(game::familyName(families[i]), panelX + 20.0f * scale,
+                                    y + 2.0f * scale, 13.5f * scale, color,
+                                    renderer::TextAlign::Left, active, active ? 0.25f : 0.0f));
+
+        // Toggle Pill
+        const float pillW = 76.0f * scale;
+        const float pillH = 20.0f * scale;
+        const float pillX = panelX + panelWidth - pillW - 18.0f * scale;
+        const float pillY = y - 1.0f * scale;
+        ui.rects.push_back({pillX, pillY, pillW, pillH,
+                            enabled[i] ? glm::vec4(glm::vec3(uiAccent), 0.18f)
+                                       : glm::vec4(0.1f, 0.1f, 0.1f, 0.35f)});
+        ui.texts.push_back(makeText(
+            enabled[i] ? "ENABLED" : "DISABLED", pillX + pillW * 0.5f, pillY + 3.0f * scale,
+            9.5f * scale, enabled[i] ? uiAccent : uiDim, renderer::TextAlign::Center, true));
+        hits_.push_back({pillX, pillY, pillW, pillH, (i + 1) * 10 + 2});
+
+        // Variant selector box
+        const float variantY = y + 28.0f * scale;
+        const float boxW = panelWidth - 36.0f * scale;
+        const float boxH = 34.0f * scale;
+        ui.rects.push_back({panelX + 18.0f * scale, variantY, boxW, boxH,
                             glm::vec4(glm::vec3(color), active ? 0.10f : 0.04f)});
-        ui.texts.push_back(makeText("<  " + variants[i] + "  >", panelX + panelWidth * 0.5f,
-                                    variantY, 12.0f * scale, color, renderer::TextAlign::Center,
-                                    active, active ? 0.20f : 0.0f));
+
+        // Arrow Left button
+        const float arrowW = 32.0f * scale;
+        ui.texts.push_back(makeText("<", panelX + 32.0f * scale, variantY + 6.0f * scale,
+                                    13.0f * scale, active ? uiAccent : uiDim,
+                                    renderer::TextAlign::Center, true));
+        hits_.push_back({panelX + 18.0f * scale, variantY, arrowW, boxH, (i + 1) * 10});
+
+        // Center variant text
+        ui.texts.push_back(makeText(variants[i], panelX + panelWidth * 0.5f,
+                                    variantY + 7.0f * scale, 11.5f * scale, color,
+                                    renderer::TextAlign::Center, active, active ? 0.20f : 0.0f));
+
+        // Arrow Right button
+        ui.texts.push_back(makeText(">", panelX + panelWidth - 32.0f * scale,
+                                    variantY + 6.0f * scale, 13.0f * scale,
+                                    active ? uiAccent : uiDim, renderer::TextAlign::Center, true));
+        hits_.push_back({panelX + panelWidth - 18.0f * scale - arrowW, variantY, arrowW, boxH,
+                         (i + 1) * 10 + 1});
+
+        // Base card click (focus)
         hits_.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
-                         98.0f * scale, i});
+                         78.0f * scale, i});
     }
 
-    const float backY = firstY + 3.0f * cardHeight + 4.0f * scale;
-    const bool backActive = customizeIndex_ == 3;
-    ui.texts.push_back(makeText("BACK", panelX + 22.0f * scale, backY, 14.0f * scale,
+    // 2. Color Theme Card (Row 3)
+    {
+        const int i = 3;
+        const bool active = customizeIndex_ == i;
+        const float y = firstY + 3.0f * cardHeight;
+        if (active) {
+            ui.rects.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
+                                78.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.08f)});
+        }
+        const glm::vec4 color = active ? uiAccent : uiDim;
+
+        ui.texts.push_back(makeText("COLOR PALETTE THEME", panelX + 20.0f * scale, y + 2.0f * scale,
+                                    13.5f * scale, color, renderer::TextAlign::Left, active,
+                                    active ? 0.25f : 0.0f));
+
+        const float variantY = y + 28.0f * scale;
+        const float boxW = panelWidth - 36.0f * scale;
+        const float boxH = 34.0f * scale;
+        ui.rects.push_back({panelX + 18.0f * scale, variantY, boxW, boxH,
+                            glm::vec4(glm::vec3(color), active ? 0.10f : 0.04f)});
+
+        const float arrowW = 32.0f * scale;
+        ui.texts.push_back(makeText("<", panelX + 32.0f * scale, variantY + 6.0f * scale,
+                                    13.0f * scale, active ? uiAccent : uiDim,
+                                    renderer::TextAlign::Center, true));
+        hits_.push_back({panelX + 18.0f * scale, variantY, arrowW, boxH, 40});
+
+        ui.texts.push_back(makeText(game::paletteThemeName(settings_.rotors.theme),
+                                    panelX + panelWidth * 0.5f, variantY + 7.0f * scale,
+                                    11.5f * scale, color, renderer::TextAlign::Center, active,
+                                    active ? 0.20f : 0.0f));
+
+        ui.texts.push_back(makeText(">", panelX + panelWidth - 32.0f * scale,
+                                    variantY + 6.0f * scale, 13.0f * scale,
+                                    active ? uiAccent : uiDim, renderer::TextAlign::Center, true));
+        hits_.push_back({panelX + panelWidth - 18.0f * scale - arrowW, variantY, arrowW, boxH, 41});
+
+        hits_.push_back({panelX + 8.0f * scale, y - 4.0f * scale, panelWidth - 16.0f * scale,
+                         78.0f * scale, i});
+    }
+
+    // 3. Reset Defaults Button (Row 4)
+    const float resetY = firstY + 4.0f * cardHeight + 6.0f * scale;
+    const bool resetActive = customizeIndex_ == 4;
+    ui.rects.push_back({panelX + 18.0f * scale, resetY - 4.0f * scale, panelWidth - 36.0f * scale,
+                        28.0f * scale,
+                        resetActive ? glm::vec4(glm::vec3(uiAccent), 0.12f)
+                                    : glm::vec4(0.08f, 0.08f, 0.08f, 0.25f)});
+    ui.texts.push_back(makeText("RESET TO DEFAULTS", panelX + panelWidth * 0.5f,
+                                resetY + 2.0f * scale, 12.0f * scale,
+                                resetActive ? uiAccent : uiDim, renderer::TextAlign::Center,
+                                resetActive, resetActive ? 0.20f : 0.0f));
+    hits_.push_back({panelX + 18.0f * scale, resetY - 4.0f * scale, panelWidth - 36.0f * scale,
+                     28.0f * scale, 4});
+
+    // 4. Back Button (Row 5)
+    const float backY = resetY + 36.0f * scale;
+    const bool backActive = customizeIndex_ == 5;
+    ui.texts.push_back(makeText("BACK", panelX + 22.0f * scale, backY, 13.5f * scale,
                                 backActive ? uiAccent : uiDim, renderer::TextAlign::Left,
                                 backActive, backActive ? 0.25f : 0.0f));
-    hits_.push_back({panelX + 8.0f * scale, backY - 8.0f * scale, panelWidth - 16.0f * scale,
-                     32.0f * scale, 3});
+    hits_.push_back({panelX + 8.0f * scale, backY - 6.0f * scale, panelWidth - 16.0f * scale,
+                     26.0f * scale, 5});
 
+    // 5. Status / Message Line
     if (!customizeMessage_.empty()) {
         ui.texts.push_back(makeText(customizeMessage_, panelX + 22.0f * scale,
-                                    panelY + panelHeight - 42.0f * scale, 10.0f * scale, uiPink,
+                                    panelY + panelHeight - 32.0f * scale, 9.5f * scale, uiPink,
                                     renderer::TextAlign::Left, true));
     } else {
-        ui.texts.push_back(makeText("UP/DOWN FAMILY   LEFT/RIGHT VARIANT   ENTER TOGGLE",
-                                    panelX + 22.0f * scale, panelY + panelHeight - 42.0f * scale,
-                                    9.0f * scale, uiDim, renderer::TextAlign::Left, false, 0.0f,
+        ui.texts.push_back(makeText("UP/DOWN SELECT   LEFT/RIGHT VARIANT / THEME   ENTER TOGGLE",
+                                    panelX + 22.0f * scale, panelY + panelHeight - 32.0f * scale,
+                                    8.5f * scale, uiDim, renderer::TextAlign::Left, false, 0.0f,
                                     0.45f * scale));
     }
+
+    // Right-side 3D Viewport badge
+    ui.texts.push_back(makeText("ROTATING 3D PREVIEW", w * 0.74f, panelY + 26.0f * scale,
+                                11.0f * scale, glm::vec4(glm::vec3(uiAccent), 0.5f),
+                                renderer::TextAlign::Center, true));
 }
 
 void Application::buildSettings(renderer::UiFrame &ui, float w, float h, float scale) {

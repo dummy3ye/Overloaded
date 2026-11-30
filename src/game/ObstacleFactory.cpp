@@ -283,52 +283,62 @@ Obstacle ObstacleFactory::create(utils::Random &rng, float y, float difficulty,
 
     float roll = rng.range(0.0f, total);
     if ((roll -= wDefault) < 0.0f) {
-        return createFamily(RotorFamily::Default, rng, y, difficulty, prefs.defaultVariant);
+        return createFamily(RotorFamily::Default, rng, y, difficulty, prefs.defaultVariant,
+                            prefs.theme);
     }
     if ((roll -= wWedge) < 0.0f) {
-        return createFamily(RotorFamily::Wedge, rng, y, difficulty, prefs.wedgeVariant);
+        return createFamily(RotorFamily::Wedge, rng, y, difficulty, prefs.wedgeVariant,
+                            prefs.theme);
     }
-    return createFamily(RotorFamily::Grid, rng, y, difficulty, prefs.gridVariant);
+    return createFamily(RotorFamily::Grid, rng, y, difficulty, prefs.gridVariant, prefs.theme);
 }
 
 Obstacle ObstacleFactory::createFamily(RotorFamily family, utils::Random &rng, float y,
-                                       float difficulty, int variant) {
+                                       float difficulty, int variant, PaletteTheme theme) {
     if (family == RotorFamily::Default) {
-        switch (std::clamp(variant, 0, defaultVariantCount - 1)) {
-        case 0:
-            return createOfKind(RotorKind::Propeller, rng, y, difficulty);
+        const int v = std::clamp(variant, 0, defaultVariantCount - 1);
+        if (v == 0) {
+            return createOfKind(pickKind(rng, difficulty), rng, y, difficulty, theme);
+        }
+        switch (v) {
         case 1:
-            return createOfKind(RotorKind::ShortFan, rng, y, difficulty);
+            return createOfKind(RotorKind::Propeller, rng, y, difficulty, theme);
         case 2:
-            return createOfKind(RotorKind::OffsetPair, rng, y, difficulty);
+            return createOfKind(RotorKind::ShortFan, rng, y, difficulty, theme);
+        case 3:
+            return createOfKind(RotorKind::OffsetPair, rng, y, difficulty, theme);
         default:
-            return createOfKind(RotorKind::DoubleCounter, rng, y, difficulty);
+            return createOfKind(RotorKind::DoubleCounter, rng, y, difficulty, theme);
         }
     }
 
-    const int paletteSize = static_cast<int>(palette::neon.size());
-    const glm::vec3 primary = paletteColor(rng.rangeInt(0, paletteSize - 1));
+    const int colorCount = themeColorCount(theme);
+    const glm::vec3 primary = themeSampleColor(theme, rng.rangeInt(0, colorCount - 1));
     const glm::vec3 secondary =
-        rng.chance(0.5f) ? paletteColor(rng.rangeInt(0, paletteSize - 1)) : primary;
+        rng.chance(0.5f) ? themeSampleColor(theme, rng.rangeInt(0, colorCount - 1)) : primary;
     const float direction = rng.sign();
     const float baseSpeed = utils::lerp(0.9f, 2.6f, difficulty) * rng.range(0.8f, 1.15f);
 
     if (family == RotorFamily::Wedge) {
-        return createWedgeFamily(rng, y, difficulty, std::clamp(variant, 0, wedgeVariantCount - 1),
-                                 primary, secondary, direction, baseSpeed);
+        const int v = std::clamp(variant, 0, wedgeVariantCount - 1);
+        const int wedgeSub = (v == 0) ? rng.rangeInt(0, wedgeVariantCount - 2) : (v - 1);
+        return createWedgeFamily(rng, y, difficulty, wedgeSub, primary, secondary, direction,
+                                 baseSpeed);
     }
-    return createGridFamily(rng, y, difficulty, std::clamp(variant, 0, gridVariantCount - 1),
-                            primary, secondary, direction, baseSpeed);
+
+    const int v = std::clamp(variant, 0, gridVariantCount - 1);
+    const int gridSub = (v == 0) ? rng.rangeInt(0, gridVariantCount - 2) : (v - 1);
+    return createGridFamily(rng, y, difficulty, gridSub, primary, secondary, direction, baseSpeed);
 }
 
 Obstacle ObstacleFactory::createOfKind(RotorKind kind, utils::Random &rng, float y,
-                                       float difficulty) {
+                                       float difficulty, PaletteTheme theme) {
     const float R = config::tunnelRadius;
-    const int paletteSize = static_cast<int>(palette::neon.size());
+    const int colorCount = themeColorCount(theme);
 
-    const glm::vec3 primary = paletteColor(rng.rangeInt(0, paletteSize - 1));
+    const glm::vec3 primary = themeSampleColor(theme, rng.rangeInt(0, colorCount - 1));
     const glm::vec3 secondary =
-        rng.chance(0.5f) ? paletteColor(rng.rangeInt(0, paletteSize - 1)) : primary;
+        rng.chance(0.5f) ? themeSampleColor(theme, rng.rangeInt(0, colorCount - 1)) : primary;
     const float direction = rng.sign();
     const float baseSpeed = utils::lerp(0.9f, 2.6f, difficulty) * rng.range(0.8f, 1.15f);
 

@@ -20,11 +20,12 @@ class ObstacleFactory {
                            const RotorPreferences &preferences);
     static Obstacle create(utils::Random &rng, float y, float difficulty);
 
-    // Builds one specific family and variant, used for spawning and previews.
+    // Builds one family and variant (0 = ALL, 1..N = specific), used for spawning and previews.
     static Obstacle createFamily(RotorFamily family, utils::Random &rng, float y, float difficulty,
-                                 int variant);
+                                 int variant, PaletteTheme theme = PaletteTheme::Classic);
 
-    static Obstacle createOfKind(RotorKind kind, utils::Random &rng, float y, float difficulty);
+    static Obstacle createOfKind(RotorKind kind, utils::Random &rng, float y, float difficulty,
+                                 PaletteTheme theme = PaletteTheme::Classic);
     static RotorKind pickKind(utils::Random &rng, float difficulty);
 };
 

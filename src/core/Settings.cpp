@@ -58,6 +58,8 @@ Settings Settings::parse(const std::string &text) {
                 result.rotors.wedgeVariant = std::stoi(value);
             } else if (key == "gridRotorVariant") {
                 result.rotors.gridVariant = std::stoi(value);
+            } else if (key == "rotorTheme" || key == "paletteTheme") {
+                result.rotors.theme = static_cast<game::PaletteTheme>(std::stoi(value));
             }
         } catch (const std::exception &) {
             // A malformed value keeps the default for that key.
@@ -81,6 +83,7 @@ std::string Settings::serialize() const {
     out << "defaultRotorVariant=" << rotors.defaultVariant << "\n";
     out << "wedgeRotorVariant=" << rotors.wedgeVariant << "\n";
     out << "gridRotorVariant=" << rotors.gridVariant << "\n";
+    out << "rotorTheme=" << static_cast<int>(rotors.theme) << "\n";
     return out.str();
 }
 
