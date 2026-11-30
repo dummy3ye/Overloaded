@@ -59,6 +59,22 @@ Same CMake project: `scripts/buildWindows.bat` (Visual Studio 2022 or MinGW) and
 `scripts/buildMacos.sh`. Platform-specific code is limited to `src/utils/FileUtils.cpp`
 and the forward-compatible context hint in `src/platform/Window.cpp`.
 
+### Visual Studio
+
+Open the repository folder directly in Visual Studio 2022 (16.8 or newer). It detects
+`CMakePresets.json`; choose the **windows-vs** preset and CMake configures and builds
+the solution. The preset targets x64 Release with audio and tests on.
+
+From a command prompt:
+
+```bat
+scripts\buildWindows.bat --vs
+```
+
+This configures with the Visual Studio generator and opens `build/Overloaded.sln`.
+The platform libraries (GLFW, GLM, miniaudio) are downloaded by CMake at configure
+time, so the first configure needs internet access.
+
 ## Project layout
 
 ```
