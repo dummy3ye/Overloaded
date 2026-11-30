@@ -19,6 +19,8 @@ public:
 
     bool isActive() const;
     void setIntensity(float speed01);
+    // Master gain, 0 .. 1. Applied on the audio thread.
+    void setVolume(float volume);
     void playDeath();
 
 private:

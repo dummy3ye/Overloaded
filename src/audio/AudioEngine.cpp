@@ -24,6 +24,7 @@ struct AudioState {
     bool deviceReady = false;
 
     std::atomic<float> intensity{0.0f};
+    std::atomic<float> volume{1.0f};
     std::atomic<bool> deathTrigger{false};
 
     // Audio thread only
@@ -42,6 +43,7 @@ void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameC
     auto* out = static_cast<float*>(output);
     const float sampleRate = static_cast<float>(device->sampleRate);
     const float target = state->intensity.load(std::memory_order_relaxed);
+    const float gain = state->volume.load(std::memory_order_relaxed);
 
     if (state->deathTrigger.exchange(false)) state->deathEnvelope = 1.0f;
 
@@ -72,7 +74,7 @@ void dataCallback(ma_device* device, void* output, const void*, ma_uint32 frameC
         const float env = state->deathEnvelope;
         const float thump = std::sin(state->deathPhase) * env * 0.6f + noise * env * env * 0.25f;
 
-        const float sample = std::clamp((wind + drone + thump) * 0.5f, -1.0f, 1.0f);
+        const float sample = std::clamp((wind + drone + thump) * 0.5f * gain, -1.0f, 1.0f);
         out[i * 2] = sample;
         out[i * 2 + 1] = sample;
     }
@@ -110,6 +112,10 @@ void AudioEngine::setIntensity(float speed01) {
     if (isActive()) state_->intensity.store(utils::saturate(speed01), std::memory_order_relaxed);
 }
 
+void AudioEngine::setVolume(float volume) {
+    if (isActive()) state_->volume.store(utils::saturate(volume), std::memory_order_relaxed);
+}
+
 void AudioEngine::playDeath() {
     if (isActive()) state_->deathTrigger.store(true);
 }
@@ -126,6 +132,7 @@ AudioEngine::AudioEngine() { OV_LOG_INFO("Audio disabled at build time"); }
 AudioEngine::~AudioEngine() = default;
 bool AudioEngine::isActive() const { return false; }
 void AudioEngine::setIntensity(float) {}
+void AudioEngine::setVolume(float) {}
 void AudioEngine::playDeath() {}
 
 }  // namespace overloaded::audio

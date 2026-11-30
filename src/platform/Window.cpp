@@ -47,11 +47,13 @@ Window::Window(const Config& config) {
 
     glfwMakeContextCurrent(handle_);
     glfwSwapInterval(config.vsync ? 1 : 0);
+    vsync_ = config.vsync;
     renderer::gl::loadFunctions(loadGlSymbol);
 
     glfwSetWindowUserPointer(handle_, this);
     glfwSetKeyCallback(handle_, keyCallback);
     glfwSetCursorPosCallback(handle_, cursorCallback);
+    glfwSetMouseButtonCallback(handle_, mouseButtonCallback);
     glfwSetFramebufferSizeCallback(handle_, framebufferCallback);
 
     setCursorCaptured(true);
@@ -74,6 +76,15 @@ void Window::framebufferSize(int& width, int& height) const {
     glfwGetFramebufferSize(handle_, &width, &height);
 }
 
+void Window::windowSize(int& width, int& height) const {
+    glfwGetWindowSize(handle_, &width, &height);
+}
+
+void Window::setVsync(bool enabled) {
+    glfwSwapInterval(enabled ? 1 : 0);
+    vsync_ = enabled;
+}
+
 void Window::setCursorCaptured(bool captured) {
     glfwSetInputMode(handle_, GLFW_CURSOR, captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
     if (captured && glfwRawMouseMotionSupported()) {
@@ -83,7 +94,12 @@ void Window::setCursorCaptured(bool captured) {
 }
 
 void Window::toggleFullscreen() {
-    if (!fullscreen_) {
+    setFullscreen(!fullscreen_);
+}
+
+void Window::setFullscreen(bool enabled) {
+    if (enabled == fullscreen_) return;
+    if (enabled) {
         glfwGetWindowPos(handle_, &windowedX_, &windowedY_);
         glfwGetWindowSize(handle_, &windowedW_, &windowedH_);
         GLFWmonitor* monitor = glfwGetPrimaryMonitor();
@@ -92,7 +108,7 @@ void Window::toggleFullscreen() {
     } else {
         glfwSetWindowMonitor(handle_, nullptr, windowedX_, windowedY_, windowedW_, windowedH_, 0);
     }
-    fullscreen_ = !fullscreen_;
+    fullscreen_ = enabled;
     input_.resetMouseTracking();
 }
 
@@ -104,6 +120,11 @@ void Window::keyCallback(GLFWwindow* window, int key, int, int action, int) {
 void Window::cursorCallback(GLFWwindow* window, double x, double y) {
     auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
     self->input_.onMouseMove(x, y);
+}
+
+void Window::mouseButtonCallback(GLFWwindow* window, int button, int action, int) {
+    auto* self = static_cast<Window*>(glfwGetWindowUserPointer(window));
+    self->input_.onMouseButton(button, action);
 }
 
 void Window::framebufferCallback(GLFWwindow* window, int width, int height) {

@@ -27,6 +27,7 @@ add_library(overloadedEngine STATIC
     platform/Input.cpp
     renderer/GlFunctions.cpp
     renderer/Shader.cpp
+    renderer/Font.cpp
     renderer/Mesh.cpp
     renderer/MeshFactory.cpp
     renderer/Framebuffer.cpp
@@ -34,8 +35,11 @@ add_library(overloadedEngine STATIC
     renderer/HudRenderer.cpp
     renderer/Renderer.cpp
     audio/AudioEngine.cpp
+    core/Backdrop.cpp
+    core/Settings.cpp
     core/Application.cpp)
 target_link_libraries(overloadedEngine PUBLIC overloadedGame glfw)
+target_include_directories(overloadedEngine PRIVATE "${PROJECT_SOURCE_DIR}/third_party")
 target_compile_definitions(overloadedEngine PUBLIC GLFW_INCLUDE_NONE)
 if(OVERLOADED_ENABLE_AUDIO)
     target_compile_definitions(overloadedEngine PUBLIC OVERLOADED_AUDIO=1)

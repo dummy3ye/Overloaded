@@ -36,6 +36,20 @@ bool writeTextFile(const fs::path& path, const std::string& contents) {
     return static_cast<bool>(file);
 }
 
+std::optional<std::vector<std::uint8_t>> readBinaryFile(const fs::path& path) {
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file) return std::nullopt;
+    const std::streamoff size = file.tellg();
+    if (size < 0) return std::nullopt;
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    file.seekg(0, std::ios::beg);
+    if (!bytes.empty() &&
+        !file.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()))) {
+        return std::nullopt;
+    }
+    return bytes;
+}
+
 fs::path executableDirectory() {
 #if defined(_WIN32)
     std::vector<wchar_t> buffer(32768);

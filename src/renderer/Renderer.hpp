@@ -1,6 +1,7 @@
 #pragma once
 
 #include "renderer/Framebuffer.hpp"
+#include "renderer/Font.hpp"
 #include "renderer/HudRenderer.hpp"
 #include "renderer/Mesh.hpp"
 #include "renderer/RenderScene.hpp"
@@ -44,6 +45,8 @@ private:
     Mesh cube_;
     Mesh cylinder_;
     Mesh tube_;
+    Font bodyFont_;
+    Font boldFont_;
     HudRenderer hud_;
 
     Framebuffer sceneBuffer_;

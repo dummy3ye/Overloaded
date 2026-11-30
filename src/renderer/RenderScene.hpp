@@ -5,6 +5,7 @@
 #include <glm/glm.hpp>
 
 #include "game/Obstacle.hpp"
+#include "renderer/UiFrame.hpp"
 
 namespace overloaded::renderer {
 
@@ -23,7 +24,10 @@ struct RenderScene {
 
     int depthMeters = 0;
     int bestMeters = 0;
-    bool dead = false;
+    bool showHud = true;
+
+    // Menus and overlays, laid out by the application in framebuffer pixels.
+    UiFrame ui;
 };
 
 }  // namespace overloaded::renderer

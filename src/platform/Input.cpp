@@ -32,6 +32,7 @@ bool translateKey(int glfwKey, Key& out) {
 void Input::beginFrame() {
     pressed_.fill(false);
     mouseDelta_ = glm::vec2(0.0f);
+    mousePressed_ = false;
 }
 
 void Input::onKey(int glfwKey, int glfwAction) {
@@ -51,7 +52,18 @@ void Input::onMouseMove(double x, double y) {
         mouseDelta_.y += static_cast<float>(y - lastMouse_.y);
     }
     lastMouse_ = {x, y};
+    mousePosition_ = {static_cast<float>(x), static_cast<float>(y)};
     hasLastMouse_ = true;
+}
+
+void Input::onMouseButton(int glfwButton, int glfwAction) {
+    if (glfwButton != GLFW_MOUSE_BUTTON_LEFT) return;
+    if (glfwAction == GLFW_PRESS) {
+        mouseDown_ = true;
+        mousePressed_ = true;
+    } else if (glfwAction == GLFW_RELEASE) {
+        mouseDown_ = false;
+    }
 }
 
 }  // namespace overloaded::platform

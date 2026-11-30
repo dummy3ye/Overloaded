@@ -44,6 +44,13 @@ Renderer::Renderer(int width, int height)
     glGenVertexArrays(1, &emptyVao_);
     resize(width_, height_);
 
+    if (!bodyFont_.load("fonts/ChakraPetch-Regular.ttf")) {
+        OV_LOG_ERROR("Menu text will not draw without the body font");
+    }
+    if (!boldFont_.load("fonts/ChakraPetch-Bold.ttf")) {
+        OV_LOG_ERROR("Menu text will not draw without the bold font");
+    }
+
     OV_LOG_INFO("OpenGL %s on %s", reinterpret_cast<const char*>(glGetString(GL_VERSION)),
                 reinterpret_cast<const char*>(glGetString(GL_RENDERER)));
 }
@@ -216,33 +223,21 @@ void Renderer::renderHud(const RenderScene& scene) {
 
     hud_.begin(width_, height_);
 
-    // Speed gauge on the right edge.
-    const float barWidth = std::max(4.0f, w * 0.004f);
-    const float barMax = h * 0.5f;
-    const float barHeight = barMax * scene.speed01;
-    hud_.rect(w - margin - barWidth, h - margin - barMax, barWidth, barMax, glm::vec4(1.0f, 1.0f, 1.0f, 0.10f));
-    hud_.rect(w - margin - barWidth, h - margin - barHeight, barWidth, barHeight,
-              glm::vec4(glm::mix(glm::vec3(0.0f, 0.9f, 1.0f), glm::vec3(1.0f, 0.15f, 0.6f), scene.speed01), 0.9f));
+    if (scene.showHud) {
+        // Speed gauge on the right edge.
+        const float barWidth = std::max(4.0f, w * 0.004f);
+        const float barMax = h * 0.5f;
+        const float barHeight = barMax * scene.speed01;
+        hud_.rect(w - margin - barWidth, h - margin - barMax, barWidth, barMax, glm::vec4(1.0f, 1.0f, 1.0f, 0.10f));
+        hud_.rect(w - margin - barWidth, h - margin - barHeight, barWidth, barHeight,
+                  glm::vec4(glm::mix(glm::vec3(0.0f, 0.9f, 1.0f), glm::vec3(1.0f, 0.15f, 0.6f), scene.speed01), 0.9f));
 
-    if (!scene.dead) {
         hud_.number(scene.depthMeters, margin, margin, digitHeight, glm::vec4(1.0f, 1.0f, 1.0f, 0.95f));
         hud_.number(scene.bestMeters, margin, margin + digitHeight * 1.5f, digitHeight * 0.45f,
                     glm::vec4(1.0f, 1.0f, 1.0f, 0.40f));
-    } else {
-        hud_.rect(0.0f, 0.0f, w, h, glm::vec4(0.0f, 0.0f, 0.0f, 0.45f));
-        const float bigHeight = h * 0.2f;
-        const float numberWidth = hud_.numberWidth(scene.depthMeters, bigHeight);
-        const float x = (w - numberWidth) * 0.5f;
-        const float y = h * 0.5f - bigHeight * 0.5f;
-        hud_.number(scene.depthMeters, x, y, bigHeight, glm::vec4(1.0f, 0.25f, 0.45f, 1.0f));
-        hud_.rect(x, y + bigHeight * 1.2f, numberWidth, bigHeight * 0.05f, glm::vec4(1.0f, 1.0f, 1.0f, 0.8f));
-
-        const float bestHeight = bigHeight * 0.3f;
-        const float bestWidth = hud_.numberWidth(scene.bestMeters, bestHeight);
-        hud_.number(scene.bestMeters, (w - bestWidth) * 0.5f, y + bigHeight * 1.4f, bestHeight,
-                    glm::vec4(1.0f, 1.0f, 1.0f, 0.55f));
     }
 
+    hud_.draw(scene.ui, bodyFont_, boldFont_);
     hud_.end();
 }
 
