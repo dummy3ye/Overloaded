@@ -134,6 +134,8 @@ void Application::setScreen(Screen screen) {
     screen_ = screen;
     screenTime_ = 0.0f;
     hits_.clear();
+    repeatDirection_ = 0;
+    repeatTimer_ = 0.0f;
     // Menus need a pointer; the flight needs a captured, raw mouse.
     window_.setCursorCaptured(screen == Screen::Playing);
 }
@@ -353,6 +355,8 @@ void Application::updateCustomize(float dt) {
     bool right = pressedRight;
     const int direction = (input.isDown(Key::Right) || input.isDown(Key::D) ? 1 : 0) -
                           (input.isDown(Key::Left) || input.isDown(Key::A) ? 1 : 0);
+    constexpr float repeatInitialDelay = 0.38f;
+    constexpr float repeatInterval = 0.12f;
     if (direction == 0) {
         repeatDirection_ = 0;
         repeatTimer_ = 0.0f;
@@ -361,15 +365,14 @@ void Application::updateCustomize(float dt) {
         repeatTimer_ = 0.0f;
     } else {
         repeatTimer_ += dt;
-        if (repeatTimer_ >= 0.10f) {
-            repeatTimer_ = 0.0f;
+        if (repeatTimer_ >= repeatInitialDelay) {
+            repeatTimer_ -= repeatInterval;
             left = left || direction < 0;
             right = right || direction > 0;
         }
     }
 
     bool toggleRequested = confirmPressed();
-    bool cycleRequested = left || right;
     bool changed = false;
 
     // Handle discrete button clicks
@@ -445,9 +448,10 @@ void Application::updateCustomize(float dt) {
     // Handle keyboard navigation actions
     const game::RotorFamily families[] = {game::RotorFamily::Default, game::RotorFamily::Wedge,
                                           game::RotorFamily::Grid};
+    const int step = (right ? 1 : 0) - (left ? 1 : 0);
     if (customizeIndex_ < 3) {
-        if (cycleRequested) {
-            settings_.rotors.cycleVariant(families[customizeIndex_], left ? -1 : 1);
+        if (step != 0) {
+            settings_.rotors.cycleVariant(families[customizeIndex_], step);
             changed = true;
         } else if (toggleRequested) {
             if (!settings_.rotors.toggleFamily(families[customizeIndex_])) {
@@ -458,8 +462,11 @@ void Application::updateCustomize(float dt) {
             }
         }
     } else if (customizeIndex_ == 3) {
-        if (cycleRequested || toggleRequested) {
-            settings_.rotors.cycleTheme(left ? -1 : 1);
+        if (step != 0) {
+            settings_.rotors.cycleTheme(step);
+            changed = true;
+        } else if (toggleRequested) {
+            settings_.rotors.cycleTheme(1);
             changed = true;
         }
     }
@@ -496,6 +503,8 @@ void Application::updateSettings(float dt) {
 
     const int direction = (input.isDown(Key::Right) || input.isDown(Key::D) ? 1 : 0) -
                           (input.isDown(Key::Left) || input.isDown(Key::A) ? 1 : 0);
+    constexpr float repeatInitialDelay = 0.38f;
+    constexpr float repeatInterval = 0.12f;
     if (direction == 0) {
         repeatDirection_ = 0;
         repeatTimer_ = 0.0f;
@@ -504,8 +513,8 @@ void Application::updateSettings(float dt) {
         repeatTimer_ = 0.0f;
     } else {
         repeatTimer_ += dt;
-        if (repeatTimer_ >= 0.10f) {
-            repeatTimer_ = 0.0f;
+        if (repeatTimer_ >= repeatInitialDelay) {
+            repeatTimer_ -= repeatInterval;
             left = left || direction < 0;
             right = right || direction > 0;
         }
