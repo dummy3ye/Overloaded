@@ -1,0 +1,51 @@
+[changelog]
+header = """
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Conventional Commits](https://www.conventionalcommits.org/).
+"""
+
+body = """
+{% if version %}
+## [{{ version | trim_matching_pattern(pattern=\"^v\") }}] - {{ timestamp | date(format=\"%Y-%m-%d\") }}
+{% else %}
+## [unreleased]
+{% endif %}
+
+{{ groups | map(attribute=\"body\") | join(separator=\"\n\n\") }}
+"""
+
+footer = """
+**Full changelog**: [{{ previous_version }}...{{ version }}]
+"""
+
+trim = true
+sort = "semver"
+breaking_prefix = "BREAKING CHANGE:"
+breaking_pattern = "^!?[\\w\\(\\)]+:"
+
+[git]
+conventional_commits = true
+ignore_commits = ["chore:*", "docs:*", "ci:*", "build:*", "test:*"]
+commit_parsers = [
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Bug Fixes" },
+  { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Refactors" },
+  { message = "^style", group = "Styles" },
+  { message = "^test", group = "Tests" },
+  { message = "^build", group = "Build System" },
+  { message = "^ci", group = "Continuous Integration" },
+  { message = "^docs", group = "Documentation", skip = true },
+  { message = "^chore", group = "Maintenance", skip = true },
+]
+filter_commits = false
+filter_unconventional = false
+filter_pattern = ""
+tag_pattern = "v[0-9]*"
+ignore_tags = []
+tag_groups = false
+sort = "semver"
