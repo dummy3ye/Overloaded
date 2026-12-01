@@ -1,0 +1,21 @@
+# Include-What-You-Use mapping file.
+# Pass it explicitly, for example:
+#   include-what-you-use -Xiwyu --mapping_file=.iwyu <source>
+#
+# The game loads OpenGL through the hand written loader in
+# renderer/GlFunctions.hpp (GLFW is built with GLFW_INCLUDE_NONE), so any direct
+# GL or GLES header is a private implementation detail and should be reported
+# as the loader header instead.
+[
+  {
+    "include": [
+      "@<(GL|GLES[0-9]*|KHR)/.*>",
+      "private",
+      "\"renderer/GlFunctions.hpp\"",
+      "public"
+    ]
+  },
+  {
+    "include": ["<glad/gl.h>", "private", "\"renderer/GlFunctions.hpp\"", "public"]
+  },
+]

@@ -1,0 +1,6 @@
+# Gersemi CMake formatter configuration.
+# Gersemi formats CMakeLists.txt and *.cmake files (like clang-format for C++).
+# See https://github.com/BlankSpruce/gersemi for details.
+
+line_length: 120
+indent: 4
