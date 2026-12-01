@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Customize menu overhaul with `ALL` variant mix, color palette themes, framed 3D preview, and discrete toggle/arrow controls.
+- Cyberpunk glitch and ambient animations on Home (`OVERLOADED`) and Play Menu (`PLAY`) titles with multi-intensity bursts, glyph corruption, chromatic split shadows, slice lines, block displacement, and ambient scanline drift.
+- `Renderer::measureText` for accurate centered indicator layout.
+
+### Changed
+- Rebalanced the Gate + Rotor obstacle combo into an eye-of-the-storm ring turbine.
+- Updated Home and Play Menu options to Title Case (`Play`, `Settings`, `Quit` and `Start Run`, `Customize`, `Back`) with stationary labels and animated `>` / `<` chevron indicators.
+- Removed unnecessary accent bars from the Home screen and bottom control hints from the Customize menu.
+
+### Fixed
+- Fixed left/right held-key repeat timing in Customize and Settings menus with an initial repeat delay (`0.38s`) followed by consistent `0.12s` repeat intervals.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added
