@@ -1260,11 +1260,6 @@ void Application::buildCustomize(renderer::UiFrame &ui, float w, float h, float 
         ui.texts.push_back(makeText(customizeMessage_, panelX + 22.0f * scale,
                                     panelY + panelHeight - 32.0f * scale, 9.5f * scale, uiPink,
                                     renderer::TextAlign::Left, true));
-    } else {
-        ui.texts.push_back(makeText("UP/DOWN SELECT   LEFT/RIGHT VARIANT / THEME   ENTER TOGGLE",
-                                    panelX + 22.0f * scale, panelY + panelHeight - 32.0f * scale,
-                                    8.5f * scale, uiDim, renderer::TextAlign::Left, false, 0.0f,
-                                    0.45f * scale));
     }
 
     // Right-side 3D Viewport badge
