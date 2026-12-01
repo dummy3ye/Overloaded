@@ -21,6 +21,8 @@ class Renderer {
 
     void resize(int width, int height);
     void render(const RenderScene &scene);
+    float measureText(const std::string &text, float size, bool bold = false,
+                      float tracking = 0.0f) const;
 
   private:
     void renderScenePass(const RenderScene &scene);

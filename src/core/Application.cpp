@@ -910,44 +910,43 @@ void Application::buildHome(renderer::UiFrame &ui, float w, float h, float scale
                                 uiWhite, renderer::TextAlign::Left, true, titleGlow, 1.5f * scale));
 
     // 2. Selection Menu Items
-    const std::string items[3] = {"PLAY", "SETTINGS", "QUIT"};
+    const std::string items[3] = {"Play", "Settings", "Quit"};
     const float itemSize = 30.0f * scale;
     const float firstY = h * 0.43f;
     const float rowHeight = 66.0f * scale;
+    const float textX = x + 26.0f * scale;
     for (int i = 0; i < 3; ++i) {
         const bool active = i == homeIndex_;
         const float y = firstY + static_cast<float>(i) * rowHeight;
 
         if (active) {
             const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
-            const float barH = itemSize * (0.65f + 0.15f * pulse);
-            const float barY = y + (itemSize - barH) * 0.5f;
+            const float arrowShift = (0.5f - 0.5f * std::cos(time_ * 6.0f)) * 6.0f * scale;
+            const float arrowX = x + arrowShift;
+            const float arrowGlow = 0.60f + 0.25f * pulse;
 
-            // Sleek vertical accent indicator
-            ui.rects.push_back({x - 20.0f * scale, barY, 3.5f * scale, barH,
-                                glm::vec4(glm::vec3(uiAccent), 0.95f)});
-
-            const float textShift = std::sin(time_ * 5.0f) * 2.0f * scale;
-            const std::string label = "> " + items[i];
-            float itemJitter = 0.0f;
             if (isGlitching) {
-                itemJitter = std::sin(time_ * 90.0f + static_cast<float>(i) * 2.0f) * 2.5f *
-                             intensity * scale;
-                // Chromatic split shadow on active item during glitch
-                ui.texts.push_back(makeText(label, x + textShift + itemJitter - 2.5f * scale, y,
-                                            itemSize, glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
+                const float arrowJitter = std::sin(time_ * 90.0f + static_cast<float>(i) * 2.0f) *
+                                          2.5f * intensity * scale;
+                ui.texts.push_back(makeText(">", arrowX + arrowJitter - 2.0f * scale, y, itemSize,
+                                            glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
                                             renderer::TextAlign::Left, true, 0.5f));
-                ui.texts.push_back(makeText(label, x + textShift + itemJitter + 2.5f * scale, y,
-                                            itemSize, glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
+                ui.texts.push_back(makeText(">", arrowX + arrowJitter + 2.0f * scale, y, itemSize,
+                                            glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
                                             renderer::TextAlign::Left, true, 0.5f));
+                ui.texts.push_back(makeText(">", arrowX + arrowJitter, y, itemSize, uiAccent,
+                                            renderer::TextAlign::Left, true, arrowGlow));
+            } else {
+                ui.texts.push_back(makeText(">", arrowX, y, itemSize, uiAccent,
+                                            renderer::TextAlign::Left, true, arrowGlow));
             }
 
-            const float activeGlow = 0.55f + 0.20f * pulse;
-            ui.texts.push_back(makeText(label, x + textShift + itemJitter, y, itemSize, uiWhite,
+            const float activeGlow = 0.50f + 0.20f * pulse;
+            ui.texts.push_back(makeText(items[i], textX, y, itemSize, uiWhite,
                                         renderer::TextAlign::Left, true, activeGlow, 0.5f * scale));
         } else {
-            ui.texts.push_back(makeText(items[i], x + 16.0f * scale, y, itemSize, uiDim,
-                                        renderer::TextAlign::Left, false, 0.0f));
+            ui.texts.push_back(makeText(items[i], textX, y, itemSize, uiDim,
+                                        renderer::TextAlign::Left, false, 0.0f, 0.5f * scale));
         }
 
         hits_.push_back({x - 28.0f * scale, y - 14.0f * scale, 360.0f * scale, itemSize * 1.5f, i});
@@ -1043,7 +1042,7 @@ void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float s
                                 renderer::TextAlign::Center, true, titleGlow, 4.0f * scale));
 
     // --- Menu items ---
-    const std::string items[3] = {"START RUN", "CUSTOMIZE", "BACK"};
+    const std::string items[3] = {"Start Run", "Customize", "Back"};
     const float itemSize = 25.0f * scale;
     const float firstY = h * 0.46f;
     const float rowHeight = 58.0f * scale;
@@ -1055,28 +1054,48 @@ void Application::buildPlayMenu(renderer::UiFrame &ui, float w, float h, float s
 
         if (active) {
             const float pulse = 0.5f + 0.5f * std::sin(time_ * 5.0f);
-            const std::string label = ">  " + items[i] + "  <";
-            const float activeSize = itemSize * 1.04f;
-            float itemJitter = 0.0f;
+            const float halfW =
+                (renderer_ ? renderer_->measureText(items[i], itemSize, true, 0.5f * scale)
+                           : static_cast<float>(items[i].size()) * itemSize * 0.6f) *
+                0.5f;
+            const float arrowShift = (0.5f - 0.5f * std::cos(time_ * 6.0f)) * 5.0f * scale;
+            const float arrowGap = 16.0f * scale;
+            const float leftX = cx - halfW - arrowGap + arrowShift;
+            const float rightX = cx + halfW + arrowGap - arrowShift;
+            const float arrowGlow = 0.60f + 0.25f * pulse;
+            const float arrowJitter = isGlitching
+                                          ? std::sin(time_ * 85.0f + static_cast<float>(i) * 2.0f) *
+                                                2.5f * intensity * scale
+                                          : 0.0f;
 
             if (isGlitching) {
-                itemJitter = std::sin(time_ * 85.0f + static_cast<float>(i) * 2.0f) * 2.5f *
-                             intensity * scale;
-                ui.texts.push_back(makeText(label, cx + itemJitter - 2.5f * scale, y, activeSize,
+                ui.texts.push_back(makeText(">", leftX + arrowJitter - 2.0f * scale, y, itemSize,
                                             glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
-                                            renderer::TextAlign::Center, true, 0.4f));
-                ui.texts.push_back(makeText(label, cx + itemJitter + 2.5f * scale, y, activeSize,
+                                            renderer::TextAlign::Right, true, 0.4f));
+                ui.texts.push_back(makeText(">", leftX + arrowJitter + 2.0f * scale, y, itemSize,
                                             glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
-                                            renderer::TextAlign::Center, true, 0.4f));
+                                            renderer::TextAlign::Right, true, 0.4f));
+                ui.texts.push_back(makeText("<", rightX - arrowJitter - 2.0f * scale, y, itemSize,
+                                            glm::vec4(1.0f, 0.12f, 0.45f, 0.55f),
+                                            renderer::TextAlign::Left, true, 0.4f));
+                ui.texts.push_back(makeText("<", rightX - arrowJitter + 2.0f * scale, y, itemSize,
+                                            glm::vec4(0.0f, 0.88f, 1.00f, 0.55f),
+                                            renderer::TextAlign::Left, true, 0.4f));
             }
 
-            const float activeGlow = 0.55f + 0.22f * pulse;
-            ui.texts.push_back(makeText(label, cx + itemJitter, y, activeSize, uiWhite,
+            ui.texts.push_back(makeText(">", leftX + arrowJitter, y, itemSize, uiAccent,
+                                        renderer::TextAlign::Right, true, arrowGlow));
+            ui.texts.push_back(makeText("<", rightX - arrowJitter, y, itemSize, uiAccent,
+                                        renderer::TextAlign::Left, true, arrowGlow));
+
+            const float activeGlow = 0.50f + 0.20f * pulse;
+            ui.texts.push_back(makeText(items[i], cx, y, itemSize, uiWhite,
                                         renderer::TextAlign::Center, true, activeGlow, 0.5f * scale,
                                         false));
         } else {
             ui.texts.push_back(makeText(items[i], cx, y, itemSize, uiDim,
-                                        renderer::TextAlign::Center, false, 0.0f, 0.0f, false));
+                                        renderer::TextAlign::Center, false, 0.0f, 0.5f * scale,
+                                        false));
         }
 
         hits_.push_back(

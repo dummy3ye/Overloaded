@@ -74,6 +74,13 @@ void Renderer::render(const RenderScene &scene) {
     renderHud(scene);
 }
 
+float Renderer::measureText(const std::string &text, float size, bool bold, float tracking) const {
+    if (text.empty()) return 0.0f;
+    const Font &font = bold ? boldFont_ : bodyFont_;
+    if (!font.valid()) return 0.0f;
+    return font.measure(text, size) + tracking * static_cast<float>(text.size() - 1);
+}
+
 void Renderer::bindTexture(int unit, GLuint texture) {
     glActiveTexture(GL_TEXTURE0 + static_cast<GLenum>(unit));
     glBindTexture(GL_TEXTURE_2D, texture);
