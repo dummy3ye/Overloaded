@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 ### Added
 - Customize menu overhaul with `ALL` variant mix, color palette themes, framed 3D preview, and discrete toggle/arrow controls.
 - Cyberpunk glitch and ambient animations on Home (`OVERLOADED`) and Play Menu (`PLAY`) titles with multi-intensity bursts, glyph corruption, chromatic split shadows, slice lines, block displacement, and ambient scanline drift.
@@ -35,3 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Windows build scripts and Visual Studio 2022 `CMakePresets.json`.
   - macOS build script.
 - Development tooling: Clang-format, Clang-tidy integration, Nix flake, Dev Container, and GitHub Actions CI.
+
+[Unreleased]: https://github.com/dummy3ye/Overloaded/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/dummy3ye/Overloaded/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/dummy3ye/Overloaded/releases/tag/v0.1.0

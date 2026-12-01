@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(Overloaded
-    VERSION 0.1.0
+    VERSION 0.1.1
     DESCRIPTION "First person endless fall through a black shaft full of neon rotors"
     LANGUAGES CXX)
 
